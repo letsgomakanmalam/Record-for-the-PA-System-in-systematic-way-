@@ -74,7 +74,7 @@ class Store:
 
     def hall(self):
         """Tonight's songs and their lights as one short list. The Unity hall reads this."""
-        day = time.strftime('%Y-%m-%d')
+        day = time.strftime('%Y-%m-%d', time.localtime(time.time() - 5 * 3600))      # a night lasts until 5 in the morning, as on the page
         with self.lock:
             docs = json.loads(json.dumps(self.docs))
         team = docs.get('team/' + day) or {}

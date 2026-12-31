@@ -1,0 +1,33 @@
+/* The verse of the day for February, one line for each date. English: Berean Standard Bible. Chinese: 和合本 (Chinese Union Version).
+   Both are in the public domain. To change a verse, change its line. */
+window.VERSES = [
+/*  1 */ ['Hebrews 12:14', 'Pursue peace with everyone, as well as holiness, without which no one will see the Lord.', '希伯来书 12:14', '你们要追求与众人和睦，并要追求圣洁；非圣洁没有人能见主。'],
+/*  2 */ ['1 Corinthians 13:7', 'It bears all things, believes all things, hopes all things, endures all things.', '哥林多前书 13:7', '凡事包容，凡事相信，凡事盼望，凡事忍耐。'],
+/*  3 */ ['Romans 12:21', 'Do not be overcome by evil, but overcome evil with good.', '罗马书 12:21', '你不可为恶所胜，反要以善胜恶。'],
+/*  4 */ ['Mark 9:23', '“If You can?” echoed Jesus. “All things are possible to him who believes!”', '马可福音 9:23', '耶稣对他说：“你若能信，在信的人，凡事都能。”'],
+/*  5 */ ['Proverbs 19:17', 'Kindness to the poor is a loan to the LORD, and He will repay the lender.', '箴言 19:17', '怜悯贫穷的，就是借给耶和华；他的善行，耶和华必偿还。'],
+/*  6 */ ['1 Corinthians 3:16', 'Do you not know that you yourselves are God’s temple, and that God’s Spirit dwells in you?', '哥林多前书 3:16', '岂不知你们是神的殿，神的灵住在你们里头吗？'],
+/*  7 */ ['Romans 12:10', 'Be devoted to one another in brotherly love. Outdo yourselves in honoring one another.', '罗马书 12:10', '爱弟兄，要彼此亲热；恭敬人，要彼此推让。'],
+/*  8 */ ['2 Thessalonians 3:16', 'Now may the Lord of peace Himself give you peace at all times and in every way. The Lord be with all of you.', '帖撒罗尼迦后书 3:16', '愿赐平安的主随时随事亲自给你们平安！愿主常与你们众人同在！'],
+/*  9 */ ['1 Corinthians 13:4', 'Love is patient, love is kind. It does not envy, it does not boast, it is not proud.', '哥林多前书 13:4', '爱是恒久忍耐，又有恩慈；爱是不嫉妒；爱是不自夸，不张狂。'],
+/* 10 */ ['Psalm 103:12', 'As far as the east is from the west, so far has He removed our transgressions from us.', '诗篇 103:12', '东离西有多远，他叫我们的过犯离我们也有多远！'],
+/* 11 */ ['1 Corinthians 13:13', 'And now these three remain: faith, hope, and love; but the greatest of these is love.', '哥林多前书 13:13', '如今常存的有信，有望，有爱，这三样，其中最大的是爱。'],
+/* 12 */ ['John 14:1', 'Do not let your hearts be troubled. You believe in God; believe in Me as well.', '约翰福音 14:1', '你们心里不要忧愁；你们信神，也当信我。'],
+/* 13 */ ['Matthew 11:28', 'Come to Me, all you who are weary and burdened, and I will give you rest.', '马太福音 11:28', '凡劳苦担重担的人可以到我这里来，我就使你们得安息。'],
+/* 14 */ ['1 John 4:19', 'We love because He first loved us.', '约翰一书 4:19', '我们爱，因为神先爱我们。'],
+/* 15 */ ['Psalm 8:9', 'O LORD, our Lord, how majestic is Your name in all the earth!', '诗篇 8:9', '耶和华我们的主啊，你的名在全地何其美！'],
+/* 16 */ ['Ecclesiastes 12:13', 'When all has been heard, the conclusion of the matter is this: Fear God and keep His commandments, because this is the whole duty of man.', '传道书 12:13', '这些事都已听见了，总意就是：敬畏神，谨守他的诫命，这是人所当尽的本分。'],
+/* 17 */ ['John 10:11', 'I am the good shepherd. The good shepherd lays down His life for the sheep.', '约翰福音 10:11', '我是好牧人；好牧人为羊舍命。'],
+/* 18 */ ['Psalm 25:10', 'All the LORD’s ways are loving and faithful to those who keep His covenant and His decrees.', '诗篇 25:10', '凡遵守他的约和他法度的人，耶和华都以慈爱诚实待他。'],
+/* 19 */ ['Proverbs 16:24', 'Pleasant words are a honeycomb, sweet to the soul and healing to the bones.', '箴言 16:24', '良言如同蜂房，使心觉甘甜，使骨得医治。'],
+/* 20 */ ['Psalm 84:11', 'For the LORD God is a sun and a shield; the LORD gives grace and glory; He withholds no good thing from those who walk with integrity.', '诗篇 84:11', '因为耶和华神是日头，是盾牌，要赐下恩惠和荣耀。他未尝留下一样好处不给那些行动正直的人。'],
+/* 21 */ ['Romans 13:8', 'Be indebted to no one, except to one another in love. For he who loves his neighbor has fulfilled the law.', '罗马书 13:8', '凡事都不可亏欠人，惟有彼此相爱，要常以为亏欠；因为爱人的，就完全了律法。'],
+/* 22 */ ['Psalm 33:4', 'For the word of the LORD is upright, and all His work is trustworthy.', '诗篇 33:4', '因为耶和华的言语正直；凡他所作的尽都诚实。'],
+/* 23 */ ['1 Chronicles 16:11', 'Seek out the LORD and His strength; seek His face always.', '历代志上 16:11', '要寻求耶和华与他的能力，时常寻求他的面。'],
+/* 24 */ ['Psalm 7:17', 'I will thank the LORD for His righteousness and sing praise to the name of the LORD Most High.', '诗篇 7:17', '我要照着耶和华的公义称谢他，歌颂耶和华至高者的名。'],
+/* 25 */ ['John 16:24', 'Until now you have not asked for anything in My name. Ask and you will receive, so that your joy may be complete.', '约翰福音 16:24', '向来你们没有奉我的名求甚么，如今你们求，就必得着，叫你们的喜乐可以满足。'],
+/* 26 */ ['Psalm 71:5', 'For You are my hope, O Lord GOD, my confidence from my youth.', '诗篇 71:5', '主耶和华啊，你是我所盼望的；从我年幼，你是我所倚靠的。'],
+/* 27 */ ['John 3:30', 'He must increase; I must decrease.', '约翰福音 3:30', '他必兴旺，我必衰微。'],
+/* 28 */ ['Psalm 36:7', 'How precious is Your loving devotion, O God, that the children of men take refuge in the shadow of Your wings!', '诗篇 36:7', '神啊，你的慈爱何其宝贵！世人投靠在你翅膀的荫下。'],
+/* 29 */ ['Exodus 33:14', 'And the LORD answered, “My Presence will go with you, and I will give you rest.”', '出埃及记 33:14', '耶和华说：“我必亲自和你同去，使你得安息。”']
+];

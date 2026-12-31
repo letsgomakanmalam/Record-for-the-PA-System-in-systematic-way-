@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const A = { kind: 'none', model: '', turns: [], stop: null };
-  const RULES = `You are the helper inside a shared note for a PA team at an event. Four people work together: one plays the songs (4 to 6 tonight), and one each runs the LCD screen, the lights (room lights and moving heads) and the sound (speakers and microphones). The page is a note of who does what. It does not switch real equipment; people do that by hand.
+  const RULES = `You are the helper inside a shared note for a PA team. DATA.team.event says if it is a church service or a show. In a church service the songs are worship songs, the LCD shows the song words and Bible verses, the lights change slowly and never flash, and there is a sermon. Four people work together: one plays or leads the songs (4 to 6), and one each runs the LCD screen, the lights (room lights and moving heads) and the sound (speakers and microphones). The page is a note of who does what. It does not switch real equipment; people do that by hand.
 The person may be new to this and may write in simple English, Malay, Chinese or a mix. Answer in the language they used, in short plain sentences, at most 120 words. Put steps in a short numbered list. No markdown symbols.
 Use only the numbers in DATA. Say when something must be checked by ear or with a sound meter.
 Safety: average sound for the audience stays at or under 100 dB. Never tell them to open mains equipment, cut an earth pin or wire mains lights. Never point a moving head at eyes.
@@ -79,9 +79,9 @@ Never write about DO lines in your answer.`;
     if (has('loud', 'volume', 'soft', 'dengar', 'kuat', '音量', '大声')) return { say: `For ${L.mode.name.toLowerCase()} the last row needs about ${Math.round(L.want)} dB. Set the master to ${L.fader} dB. The first row then gets about ${Math.round(L.front)} dB.\nWalk to the last row and check with a sound meter app.`, dos: [{ do: 'master', db: L.fader }] };
     if (has('light', 'lux', 'dark', 'bright', 'lampu', '灯', '燈')) return { say: `The room has about ${Math.round(V.lux)} lux now. A meeting or class wants 300 to 500 lux. For slides, about 100 lux with the front row off is easier to read.`, dos: [{ do: 'mode', id: 'talk' }, { do: 'mode', id: 'meet' }] };
     if (has('slide', 'powerpoint', 'ppt', 'lcd', 'screen', 'projector', 'file')) return { say: '1. On the PC joined to the LCD, open LCD and press Open LCD screen here.\n2. On your phone, open LCD and choose the file.\n3. Press Show. Then use Next and Back on your phone.' + (Store.mode === 'pc' ? '' : '\nPowerPoint: use File, Save As, PDF first.'), dos: [] };
-    if (has('strategy', 'song', 'lagu', 'strategi', '歌')) return { say: '1. The song person adds 4 to 6 songs on the Tonight page: name, slow or fast, and how it feels.\n2. LCD, lights and sound each press I am, and see their job for every song.\n3. Each person changes their note and presses Ready.\n4. At the show, press Start this song. Every phone goes to that song.', dos: [] };
+    if (has('strategy', 'song', 'lagu', 'strategi', '歌')) return { say: '1. The song person adds 4 to 6 songs on the Today page: name, slow or fast, and how it feels.\n2. LCD, lights and sound each press I am, and see their job for every song.\n3. Each person changes their note and presses Ready.\n4. When it begins, press Start this song. Every phone goes to that song.', dos: [] };
     if (has('plan', 'schedule', 'jadual', '计划', '計劃')) return { say: 'Open Times. Type when the event starts and ends, then press Fill the plan. It adds the usual steps in a safe order. You can change each one.', dos: [] };
-    return { say: 'I can help with howling mics, hum, no sound, how loud to set it, room lights, slides on the LCD and tonight\'s note. Which one do you need?', dos: [] };
+    return { say: 'I can help with howling mics, hum, no sound, how loud to set it, room lights, slides on the LCD and the team note. Which one do you need?', dos: [] };
   }
 
   root.Ai = Object.assign(A, { init, ask, read, builtin });

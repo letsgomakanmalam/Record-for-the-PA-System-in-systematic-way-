@@ -251,6 +251,7 @@ def main(quick=False):
     kit += [top, sub, parts.wedge(P), parts.mic(P), parts.chair(P), parts.desk(P), parts.fan(P)]
     kit += [parts.person(P, 'p_short', 'short'), parts.person(P, 'p_long', 'long'), parts.person(P, 'p_scarf', 'scarf'), parts.person(P, 'p_bun', 'bun', 'up')]
     kit += [parts.person(P, 'c_short', 'short', 'desk'), parts.person(P, 'c_long', 'long', 'desk'), parts.person(P, 'c_scarf', 'scarf', 'desk')]
+    kit += parts.costumes(P)
     kit += [parts.person(P, 's_short', 'short', 'sing'), parts.person(P, 's_long', 'long', 'sing'), parts.person(P, 's_scarf', 'scarf', 'sing')]
     flat = []
     for o in kit:

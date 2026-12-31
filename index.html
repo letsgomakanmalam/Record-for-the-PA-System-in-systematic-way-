@@ -4,14 +4,21 @@
 <meta charset="utf-8">
 <title>PA Team Notes</title>
 <link rel="icon" type="image/png" href="img/logo.png">
-<meta name="claude:search" content="A shared note for the PA team at an event: who does what tonight for the songs, LCD, lights and sound. Each of the 4 to 6 songs has a job for every person, a 3D picture of how the hall should look, ready ticks and a countdown. It also works out lux, loudness and filter parts, shows a live frequency spectrum that names sound problems, takes files for the LCD, keeps a report and has an AI helper. Dark teal sci-fi HUD look with a moving 3D DNA at the top.">
+<meta name="claude:search" content="A shared note for the PA team of a church service or a show: who does what for the songs, LCD, lights and sound. Each of the 4 to 6 songs, and the sermon, has a job for every person, a 3D picture of how the hall should look, ready ticks and a countdown. It also works out lux, loudness and filter parts, shows a live frequency spectrum that names sound problems, takes files for the LCD, keeps a report and has an AI helper. Dark teal sci-fi HUD look with a moving 3D DNA at the top.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#030f15">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PA Team Notes">
+<meta property="og:description" content="Who does what: songs, LCD, lights and sound.">
+<meta property="og:image" content="https://letsgomakanmalam.github.io/Record-for-the-PA-System-in-systematic-way-/docs/share.jpg">
 <style>
 html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;overflow:hidden;color:#e3f8f8;font:400 16px/1.4 Oxanium,system-ui,sans-serif;text-align:center;background:radial-gradient(70vmax 50vmax at 50% 46%,rgba(20,82,98,.34),rgba(3,15,21,.62));backdrop-filter:blur(13px) saturate(1.25);-webkit-backdrop-filter:blur(13px) saturate(1.25);transition:opacity .75s ease;animation:bootend 1s 12s forwards}
 #bootDna{position:absolute;inset:0;transition:transform .9s cubic-bezier(.5,0,.2,1)}
 #boot .bt{grid-row:2;position:relative;width:min(56vw,264px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.17),rgba(127,238,224,.045) 46%,rgba(127,238,224,.1) 100%);box-shadow:inset 0 0 0 1px rgba(227,248,248,.2),inset 0 0 46px rgba(127,238,224,.13),0 0 70px rgba(53,220,211,.12);backdrop-filter:blur(5px) brightness(.8);-webkit-backdrop-filter:blur(5px) brightness(.8);transition:transform .8s cubic-bezier(.5,0,.2,1)}
 #boot svg{position:absolute;inset:-9%;width:118%;height:118%;fill:none;stroke:rgba(127,238,224,.75);stroke-width:1;overflow:visible}#boot circle{transform-origin:50% 50%}#boot .r1{stroke:rgba(227,248,248,.3);stroke-width:5;stroke-dasharray:1 8.5;animation:bootspin 60s linear infinite}#boot .r2{stroke-dasharray:120 60 14 60 200 80;opacity:.8;animation:bootspin 16s linear infinite reverse}#boot .bar{stroke:#e3f8f8;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:0 100;transform:rotate(-90deg);filter:drop-shadow(0 0 5px #7feee0)}
 #boot b{font-weight:300;font-size:min(17vw,76px);line-height:1;letter-spacing:-.02em;text-shadow:0 0 30px rgba(127,238,224,.55)}#boot b small{font-size:.38em;margin-left:.12em;opacity:.7}
+#bootVerse{grid-row:1;align-self:end;position:relative;width:min(88vw,600px);margin:0 0 min(4.6vh,40px);padding:10px 4px 8px;background:radial-gradient(closest-side,rgba(3,15,21,.66),rgba(3,15,21,.42) 60%,rgba(3,15,21,0));font-size:clamp(17px,4.6vw,21px);line-height:1.42;text-wrap:balance;text-shadow:0 0 8px #030f15,0 0 22px #030f15;opacity:0;transform:translateY(8px);transition:opacity .7s,transform .7s}#bootVerse.on{opacity:1;transform:none}#bootVerse cite{display:block;margin-top:7px;font-style:normal;font-size:.84em;color:#7feee0}
+@media (max-height:540px) and (orientation:landscape){#bootVerse{grid-row:1/4;position:absolute;left:3vw;top:50%;width:calc(50vw - 170px);margin:0;text-align:left;transform:translateY(-46%)}#bootVerse.on{transform:translateY(-50%)}}
 .bl{grid-row:3;display:grid;align-content:start;justify-items:center;gap:6px;padding-top:min(6vh,46px)}.bl strong{font:500 clamp(19px,5vw,25px)/1.2 Orbitron,Oxanium,sans-serif}#bootSay{margin:0;color:rgba(200,232,234,.72);min-height:1.4em}
 #boot ul{list-style:none;margin:14px 0 0;padding:0;display:flex;gap:clamp(16px,5vw,34px)}#boot li{position:relative;padding-bottom:8px;color:rgba(200,232,234,.38);transition:color .5s}#boot li::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--c);box-shadow:0 0 10px var(--c);transform:scaleX(0);transform-origin:0 0;transition:transform .7s cubic-bezier(.2,.8,.2,1)}#boot li.on{color:#e3f8f8}#boot li.on::after{transform:none}
 #boot.bye{opacity:0;pointer-events:none}#boot.bye #bootDna{transform:scale(1.35)}#boot.bye .bt{transform:scale(1.5)}#boot.gone{display:none}
@@ -21,6 +28,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
 <body>
 <div id="boot" role="status" aria-label="Loading">
   <div id="bootDna"></div>
+  <p id="bootVerse" translate="no"><span></span><cite></cite></p>
   <div class="bt"><svg viewBox="0 0 320 320" aria-hidden="true"><circle class="r1" cx="160" cy="160" r="153"/><circle class="r2" cx="160" cy="160" r="144"/><circle class="bar" cx="160" cy="160" r="136" pathLength="100"/></svg><b id="bootPct">0</b></div>
   <div class="bl"><strong>PA Team Notes</strong><p id="bootSay">Starting</p><ul><li style="--c:#c39bff">Songs</li><li style="--c:#5cabf6">LCD</li><li style="--c:#ffb236">Lights</li><li style="--c:#35dcd3">Sound</li></ul></div>
 </div>
@@ -56,11 +64,12 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></symbol>
   <symbol id="i-setup" viewBox="0 0 24 24"><path d="M9 2.500v5M15 2.500v5M6 7.500h12v4a6 6 0 01-12 0zM12 17.500v4"/></symbol>
   <symbol id="i-pack" viewBox="0 0 24 24"><path d="M3.500 8 12 3.500 20.500 8v8.500L12 21l-8.500-4.500zM3.500 8 12 12.500 20.500 8M12 12.500V21"/></symbol>
+  <symbol id="i-talk" viewBox="0 0 24 24"><path d="M12 11c-2-1.400-5.200-2-9-1.900v10.400c3.800-.1 7 .4 9 1.700 2-1.300 5.200-1.800 9-1.700V9.100c-3.800-.1-7 .5-9 1.900zM12 11v10.200M12 1.500v6M9.900 3.500h4.200"/></symbol>
   <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.500V12l4 2.500"/></symbol>
 </defs></svg>
 
 <header id="top">
-  <a class="brand" href="#home" aria-label="Tonight"><canvas id="logo" width="40" height="40" aria-hidden="true"></canvas><h1 id="sysName">PA Team Notes</h1></a>
+  <a class="brand" href="#home" aria-label="Today"><canvas id="logo" width="40" height="40" aria-hidden="true"></canvas><h1 id="sysName">PA Team Notes</h1></a>
   <nav id="nav" aria-label="Pages"><i class="slide" aria-hidden="true"></i></nav>
   <div class="tools">
     <a id="link" href="#connect" class="link" title="Connection"><i></i><span>Connecting</span></a>
@@ -73,7 +82,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
 
 <div id="dnaBar">
   <div class="dtext">
-    <div class="idea"><span id="dayName"></span><input id="goal" maxlength="160" placeholder="Main idea: start soft, finish big" aria-label="Main idea for tonight"></div>
+    <div class="idea"><label class="pickday" title="Choose another day"><span id="dayName"></span><input type="date" id="homeDay" aria-label="Choose another day"></label><input id="goal" maxlength="160" placeholder="Main idea: start soft, finish big" aria-label="Main idea"></div>
     <a class="left" id="leftBox" href="#times"><b id="hubClock">--:--</b><span id="hubSub"></span></a>
   </div>
   <div id="dnaSlot"></div>
@@ -81,9 +90,10 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
 
 <main id="views">
 
-<!-- ============ tonight: who does what ============ -->
-<section class="view home" id="v-home" aria-label="Tonight">
-  <div class="steps" id="steps" role="tablist" aria-label="Steps of the night"></div>
+<!-- ============ today: who does what ============ -->
+<section class="view home" id="v-home" aria-label="Today">
+  <div class="p" id="gotNote" style="--i:0" hidden><h2>A note came with this link</h2><p id="gotSay"></p><div class="row"><button class="btn main" type="button" data-do="takeNote">Open the new note</button><button class="btn" type="button" data-do="leaveNote">Keep my own note</button></div></div>
+  <div class="steps" id="steps" role="tablist" aria-label="Steps"></div>
   <div class="who" style="--i:1"><span>I am</span><span class="seg" id="iam" role="group" aria-label="My position"></span><output id="songState"></output></div>
   <div class="deck">
     <div class="p hub" style="--i:1">
@@ -107,7 +117,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
       <div class="row"><button class="btn main">Add this song</button><button class="btn" type="button" id="teamAi2"><svg><use href="#i-ai"/></svg>Help me choose songs</button></div>
     </form>
   </div>
-  <div class="p" style="--i:6"><h2>The whole night, who does what</h2><div id="run"></div></div>
+  <div class="p" style="--i:6"><h2>The whole plan, who does what</h2><div id="run"></div></div>
   <div class="p give" style="--i:7"><h2>Give this note to the team</h2>
     <div class="row"><a class="btn main" id="teamWa" target="_blank" rel="noopener" href="https://wa.me/">Send on WhatsApp</a><button class="btn" type="button" id="teamCopy"><svg><use href="#i-copy"/></svg>Copy as text</button><button class="btn" type="button" id="teamAi"><svg><use href="#i-ai"/></svg>Let the AI write the jobs</button><a class="btn" href="#report"><svg><use href="#i-report"/></svg>Report</a></div>
   </div>
@@ -120,7 +130,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
     <div class="row lcdkeys full"></div>
     <div class="row">
       <button class="btn main" id="openScreen" type="button"><svg><use href="#i-full"/></svg>Open LCD screen here</button>
-      <p class="note">Press this on the PC that is joined to the LCD. Then control it from your phone.</p>
+      <p class="note" id="lcdHow">Press this on the PC that is joined to the LCD. Then control it from your phone.</p>
     </div>
   </div>
   <div class="p s5 r2" style="--i:1"><h2>Send a file</h2>
@@ -223,7 +233,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
       <div class="row"><button class="btn main" id="pSave">Add</button><button class="btn" type="button" id="pCancel" hidden>Cancel</button></div>
     </form></div>
   <div class="p s5" style="--i:2"><h2>Make a plan for me</h2>
-    <form id="autoForm" class="stackf"><div class="grid2"><label for="aStart">Event starts at<input type="time" id="aStart" value="20:00" required></label><label for="aEnd">Event ends at<input type="time" id="aEnd" value="22:00" required></label></div>
+    <form id="autoForm" class="stackf"><label for="aKind">What is it?<select id="aKind"><option value="church">Church service</option><option value="show">Show</option></select></label><div class="grid2"><label for="aStart">Event starts at<input type="time" id="aStart" value="20:00" required></label><label for="aEnd">Event ends at<input type="time" id="aEnd" value="22:00" required></label></div>
       <button class="btn">Fill the plan</button><p class="note">Adds the usual steps in a safe order: power on, LCD test, light test, sound check, doors, start, end, power off. Change anything after.</p></form></div>
 </section>
 
@@ -268,6 +278,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
 <script src="js/hall.js"></script>
 <script src="js/spectrum.js"></script>
 <script src="js/store.js"></script>
+<script src="js/share.js"></script>
 <script src="js/circuit.js"></script>
 <script src="js/lcd.js"></script>
 <script src="js/fx.js"></script>

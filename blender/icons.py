@@ -199,20 +199,17 @@ def star(r, p=0.55, m=13):
     return out
 
 
-def moon(p):
+def sun(p):
     g, l, w = glass(TEAL, 1.7, 0.14), glow(TEAL, 6), glow(ICE, 8, 0.7)
-    out, n = [], 30
-    R, r, d = 0.98, 0.80, 0.46                                      # a big circle with a smaller one taken away
-    x = (R * R - r * r + d * d) / (2 * d)
-    a, b = math.acos(x / R), math.acos((x - d) / r)
-    out += [(R * math.cos(t), R * math.sin(t)) for t in [a + (TAU - 2 * a) * i / n for i in range(n + 1)]]
-    out += [(d + r * math.cos(t), r * math.sin(t)) for t in [TAU - b - (TAU - 2 * b) * i / n for i in range(1, n)]]
-    turn = math.radians(-32)
-    out = [(u * math.cos(turn) - v * math.sin(turn) - 0.02, u * math.sin(turn) + v * math.cos(turn)) for u, v in out]
-    soft(p, out[::-1], 0.34, g, 0.10)
-    line(p, out, -0.10, l, 0.022)
-    soft(p, [(u + 0.44, v + 0.38) for u, v in star(0.46, 0.60)][::-1], 0.13, w, 0.015)
-    soft(p, [(u + 0.86, v - 0.16) for u, v in star(0.24, 0.60)][::-1], 0.08, w, 0.008)
+    p.ball(0.50, (0, 0, 0), g, 36, 24, (1, 0.72, 1))
+    p.ball(0.20, (0, 0, 0), w, 20, 14)
+    ring(p, 0.50, 0.040, l, Matrix.Translation((0, -0.06, 0)))
+    for i in range(8):
+        a = (i + 0.0) / 8 * TAU
+        r0, r1 = 0.68, 1.06 if i % 2 == 0 else 0.94
+        q = [(r * math.sin(a), 0, r * math.cos(a)) for r in (r0, r1)]
+        p.tube(q, 0.082, g, 14)
+        p.tube(q, 0.036, l if i % 2 else w, 8)
 
 
 def clock(p):
@@ -246,6 +243,111 @@ def ai(p):
     soft(p, [(u + 0.74, v - 0.80) for u, v in star(0.30, 0.62)][::-1], 0.11, w, 0.015)
 
 
+def book(p):
+    """An open Bible under a small cross: the sermon."""
+    g, l, w = glass(ICE, 1.55, 0.09), glow(ICE, 5, 0.25), glow(ICE, 8, 0.8)
+    for s in (-1, 1):
+        rise = lambda x: 0.20 * x                                    # the pages go up to the outside
+        soft(p, [(s * x, z + rise(x)) for x, z in ((0.03, -0.92), (1.02, -0.92), (1.02, 0.10), (0.03, 0.10))][::s], 0.20, g, 0.045)
+        p.tube([(s * x, -0.115, z + rise(x)) for x, z in ((0.10, -0.85), (0.95, -0.85), (0.95, 0.03), (0.10, 0.03))], 0.020, l, 7, closed=True)
+        for i, x1 in enumerate((0.80, 0.80, 0.56)):
+            z = -0.20 - 0.23 * i
+            p.tube([(s * 0.25, -0.125, z + rise(0.25)), (s * x1, -0.125, z + rise(x1))], 0.034, w if i == 0 else l, 8)
+    for a, b in (((0, 0, 0.30), (0, 0, 1.08)), ((-0.27, 0, 0.80), (0.27, 0, 0.80))):
+        p.tube([a, b], 0.088, g, 14)
+        p.tube([a, b], 0.040, w, 9)
+
+
+GOLD = (1.0, 0.56, 0.10)
+
+
+def dj(p):
+    """The sound person: big headphones, a visor that shows the music, two turntables."""
+    g, l, w = glass(TEAL, 1.6, 0.10), glow(TEAL, 6), glow(ICE, 7, 0.75)
+    p.ball(0.50, (0, 0.02, 0.36), g, 36, 24, (0.90, 0.84, 1.0))
+    p.ball(0.60, (0, 0.10, -0.62), g, 32, 18, (1.22, 0.60, 0.62))
+    at = Matrix.Translation((0, 0.02, 0.40))
+    ring(p, 0.60, 0.085, g, at, 0.08, math.pi - 0.08, 40)
+    ring(p, 0.60, 0.036, l, at, 0.08, math.pi - 0.08, 40)
+    for s in (-1, 1):
+        p.cyl(0.27, 0.20, (s * 0.585, 0.02, 0.36), g, 32, 0.05, 3, (0, math.pi / 2, 0))
+        ring(p, 0.175, 0.036, l, Matrix.Translation((s * 0.70, 0.02, 0.36)) @ Matrix.Rotation(math.pi / 2, 4, 'Z'))
+    soft(p, [(x, z + 0.42) for x, z in rounded(0.80, 0.30, 0.11)], 0.16, g, 0.04, -0.42)
+    line(p, [(x, z + 0.42) for x, z in rounded(0.80, 0.30, 0.11)], -0.505, l, 0.020)
+    for i, h in enumerate((0.09, 0.17, 0.11, 0.20, 0.13, 0.07)):
+        p.tube([((i - 2.5) * 0.112, -0.52, 0.42 - h / 2), ((i - 2.5) * 0.112, -0.52, 0.42 + h / 2)], 0.030, w, 8)
+    for s in (-1, 1):
+        at = Matrix.Translation((s * 0.47, -0.46, -0.62))
+        p.cyl(0.40, 0.07, (s * 0.47, -0.42, -0.62), g, 40, 0.02, 2, (math.pi / 2, 0, 0))
+        ring(p, 0.40, 0.034, l, at)
+        ring(p, 0.25, 0.016, l, at)
+        p.ball(0.085, (s * 0.47, -0.47, -0.62), w, 16, 10, (1, 0.5, 1))
+    p.tube([(-0.10, -0.50, -0.32), (-0.14, -0.50, -0.52), (-0.28, -0.50, -0.68)], 0.026, w, 8)
+    p.tube([(0.84, -0.50, -0.32), (0.80, -0.50, -0.52), (0.66, -0.50, -0.68)], 0.026, w, 8)
+
+
+def king(p):
+    """The LCD person: the Monkey King of the old story, with his gold ring, two long feathers and the staff."""
+    g, l, w = glass(BLUE, 1.7, 0.16), glow(BLUE, 6), glow(ICE, 7, 0.7)
+    au, hot, fur = glow(GOLD, 6, 0.10), glow(GOLD, 9, 0.72), glass(GOLD, 1.2, 0.22)
+    p.ball(0.52, (0, 0.02, 0.06), g, 36, 24, (0.98, 0.84, 0.98))
+    p.ball(0.56, (0, 0.10, -0.74), g, 30, 16, (1.12, 0.60, 0.50))
+    face = []                                                      # a heart, round at the chin
+    for i in range(44):
+        t = i / 44 * TAU
+        x = 16 * math.sin(t) ** 3
+        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        face.append((x * 0.0245, max(z, -13.2) * 0.0235 + 0.00))
+    soft(p, face, 0.12, fur, 0.03, -0.40)
+    line(p, face, -0.47, au, 0.020)
+    for s in (-1, 1):
+        p.ball(0.070, (s * 0.165, -0.50, 0.085), hot, 16, 10, (1.25, 0.6, 0.85))
+        p.tube([(s * 0.06, -0.50, 0.165), (s * 0.18, -0.50, 0.215), (s * 0.29, -0.49, 0.235)], 0.026, au, 8)
+        p.ball(0.19, (s * 0.60, 0.04, 0.02), g, 20, 14, (0.80, 0.45, 1.05))
+        ring(p, 0.105, 0.022, l, Matrix.Translation((s * 0.61, -0.05, 0.02)))
+        path = [(s * 0.13, 0.02, 0.50), (s * 0.20, 0.04, 0.72), (s * 0.33, 0.06, 0.90), (s * 0.52, 0.08, 1.02), (s * 0.74, 0.10, 1.05), (s * 0.94, 0.12, 0.97), (s * 1.08, 0.14, 0.80)]
+        p.tube(path, [0.050, 0.056, 0.056, 0.052, 0.045, 0.034, 0.012], fur, 10)
+        p.tube(path, [0.022, 0.024, 0.024, 0.022, 0.020, 0.016, 0.008], au, 8)
+        for q in path[1:-1]:
+            p.ball(0.036, q, hot, 10, 8)
+    p.tube([(-0.09, -0.50, -0.165), (0, -0.51, -0.195), (0.09, -0.50, -0.165)], 0.020, hot, 8)
+    p.tube([(0.505 * math.sin(a), 0.02 - 0.445 * math.cos(a), 0.315 + 0.03 * math.cos(a)) for a in [i / 48 * TAU for i in range(48)]], 0.046, au, 10, closed=True)
+    ring(p, 0.075, 0.026, hot, Matrix.Translation((0, -0.45, 0.415)))
+    a, b = Vector((-1.02, -0.30, -0.92)), Vector((1.02, -0.30, -0.56))
+    p.tube([a, b], 0.070, g, 14)
+    p.tube([a, b], 0.026, l, 8)
+    for u, v in ((0.0, 0.13), (0.87, 1.0)):
+        p.tube([a.lerp(b, u), a.lerp(b, v)], 0.092, au, 14)
+
+
+def kelip(p):
+    """The light person: Kelip, a firefly with flying goggles and a lamp in his tail."""
+    g, l, w = glass(AMBER, 1.6, 0.12), glow(AMBER, 6), glow(AMBER, 13, 0.8)
+    clear_ = glass(ICE, 1.1, 0.03)
+    for s in (-1, 1):                                              # four wings
+        for (cx, cz, a, b, turn) in ((0.66, 0.20, 0.50, 0.215, 24), (0.56, -0.20, 0.36, 0.155, -22)):
+            t = math.radians(turn)
+            out = [(s * (cx + a * math.cos(q) * math.cos(t) - b * math.sin(q) * math.sin(t)), cz + a * math.cos(q) * math.sin(t) + b * math.sin(q) * math.cos(t)) for q in [i / 40 * TAU for i in range(40)]][::s]
+            soft(p, out, 0.030, clear_, 0.008, 0.16)
+            line(p, out, 0.14, glow(ICE, 4, 0.3), 0.017)
+    p.ball(0.40, (0, 0, 0.46), g, 32, 22, (1.04, 0.92, 0.94))
+    p.ball(0.235, (0, 0.02, -0.02), g, 24, 16, (1, 0.9, 0.95))
+    p.ball(0.40, (0, 0.03, -0.56), glass(AMBER, 1.3, 0.35), 32, 22, (0.90, 0.90, 1.12))
+    p.ball(0.285, (0, 0.03, -0.58), w, 24, 16, (0.86, 0.86, 1.1))
+    for z, r in ((-0.30, 0.285), (-0.46, 0.355)):
+        p.tube([(r * math.cos(a), 0.03 + r * math.sin(a), z) for a in [i / 36 * TAU for i in range(36)]], 0.024, l, 8, closed=True)
+    p.tube([(0.418 * math.cos(a), 0.368 * math.sin(a), 0.50) for a in [i / 44 * TAU for i in range(44)]], 0.040, g, 10, closed=True)
+    for s in (-1, 1):                                              # goggles and feelers
+        at = Matrix.Translation((s * 0.182, -0.36, 0.50))
+        p.cyl(0.165, 0.10, (s * 0.182, -0.34, 0.50), g, 28, 0.02, 2, (math.pi / 2, 0, 0))
+        ring(p, 0.160, 0.038, l, at)
+        p.ball(0.098, (s * 0.182, -0.38, 0.50), glow(ICE, 9, 0.8), 18, 12, (1, 0.45, 1))
+        path = [(s * 0.13, 0, 0.80), (s * 0.19, -0.02, 0.96), (s * 0.31, -0.04, 1.07), (s * 0.45, -0.06, 1.08)]
+        p.tube(path, 0.026, l, 8)
+        p.ball(0.075, path[-1], w, 16, 10)
+    p.tube([(-0.09, -0.355, 0.265), (0, -0.375, 0.235), (0.09, -0.355, 0.265)], 0.020, w, 8)
+
+
 def logo(p, extra):
     """Four rings, one for each job, turning around one light."""
     p.ball(0.20, (0, 0, 0), glow(ICE, 9, 0.85), 24, 16)
@@ -259,7 +361,7 @@ def logo(p, extra):
         extra.append((q, Matrix.Identity(4), i))
 
 
-ICONS = dict(song=note, lcd=lcd, light=light, sound=sound, setup=plug, pack=case, home=moon, times=clock, report=report, ai=ai, logo=logo)
+ICONS = dict(song=note, lcd=lcd, light=light, sound=sound, setup=plug, pack=case, home=sun, times=clock, report=report, ai=ai, talk=book, dj=dj, king=king, kelip=kelip, logo=logo)
 
 
 def scene():

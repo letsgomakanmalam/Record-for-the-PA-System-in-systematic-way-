@@ -128,7 +128,7 @@
 
   /* ---------- 2. from server.py on the PC ---------- */
   async function pc() {
-    if (!/^http/.test(location.protocol)) return false;
+    if (!/^http/.test(location.protocol) || /\.github\.io$/.test(location.hostname)) return false;      /* a plain website has no PC program behind it */
     let hello;
     try { const r = await fetch('api/hello', { headers: { 'X-PA': '1' } }); if (!r.ok) return false; hello = await r.json(); } catch (e) { return false; }
     if (hello.app !== 'pa-system') return false;

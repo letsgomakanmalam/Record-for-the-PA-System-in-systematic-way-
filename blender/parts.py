@@ -229,6 +229,41 @@ def person(P, name, look='short', arms='lap'):
     return p.done(smooth=70, weighted=False)
 
 
+def costumes(P):
+    """What three of the team wear, as lines of light: DJ headphones (sound), the Monkey King's gold ring, feathers and staff (LCD),
+    and Kelip the firefly's feelers, wings and tail lamp (lights). Made for the people that sit at the desk."""
+    g = P['lens']
+    arc = lambda c, r, a0, a1, n: [(c[0] + r * math.cos(a0 + (a1 - a0) * i / n), c[1], c[2] + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    dj = Part('c_dj')
+    dj.tube(arc((0, -0.010, 1.268), 0.122, math.radians(4), math.radians(176), 26), 0.0125, g, 10)
+    for s in (-1, 1):
+        dj.cyl(0.050, 0.034, (s * 0.112, -0.004, 1.258), g, 22, 0.010, 2, (0, math.pi / 2, 0))
+        dj.tube([(s * 0.129, 0.0 + 0.031 * math.cos(q), 1.258 + 0.031 * math.sin(q)) for q in [i / 20 * TAU for i in range(20)]], 0.0040, g, 6, closed=True)
+    king = Part('c_king')
+    king.tube([(0.104 * math.cos(q), -0.004 + 0.118 * math.sin(q), 1.318) for q in [i / 36 * TAU for i in range(36)]], 0.0085, g, 8, closed=True)
+    for s in (-1, 1):
+        path = [(s * 0.030, -0.030, 1.372), (s * 0.062, -0.050, 1.436), (s * 0.120, -0.075, 1.482), (s * 0.195, -0.100, 1.494), (s * 0.270, -0.125, 1.466), (s * 0.330, -0.150, 1.402), (s * 0.366, -0.170, 1.318), (s * 0.380, -0.185, 1.230)]
+        king.tube(path, [0.0060, 0.0085, 0.0095, 0.0095, 0.0090, 0.0075, 0.0055, 0.0015], g, 8)
+        for q in path[1:-2]:
+            king.ball(0.0135, q, g, 8, 6)
+    a, b = Vector((-0.250, -0.262, 0.700)), Vector((0.265, -0.262, 1.215))
+    king.tube([a, b], 0.0065, g, 8)
+    for u, v in ((0.0, 0.16), (0.84, 1.0)):
+        king.tube([a.lerp(b, u), a.lerp(b, v)], 0.0150, g, 12)
+    kelip = Part('c_kelip')
+    for s in (-1, 1):
+        path = [(s * 0.028, 0.0, 1.380), (s * 0.044, -0.004, 1.436), (s * 0.078, -0.010, 1.476), (s * 0.122, -0.016, 1.484)]
+        kelip.tube(path, 0.0048, g, 7)
+        kelip.ball(0.0175, path[-1], g, 12, 8)
+        for cx, cz, ra, rb, turn in ((0.205, 1.045, 0.185, 0.072, 26), (0.175, 0.880, 0.130, 0.050, -20)):
+            t = math.radians(turn)
+            kelip.tube([(s * (cx + ra * math.cos(q) * math.cos(t) - rb * math.sin(q) * math.sin(t)), -0.262, cz + ra * math.cos(q) * math.sin(t) + rb * math.sin(q) * math.cos(t)) for q in [i / 32 * TAU for i in range(32)]], 0.0048, g, 6, closed=True)
+            kelip.tube([(s * 0.035, -0.262, 0.955), (s * (cx + 0.55 * ra * math.cos(t)), -0.262, cz + 0.55 * ra * math.sin(t))], 0.0026, g, 5)
+    kelip.tube([(0.104 * math.cos(q), -0.004 + 0.118 * math.sin(q), 1.290) for q in [i / 36 * TAU for i in range(36)]], 0.0060, g, 8, closed=True)
+    kelip.ball(0.050, (0, -0.285, 0.700), g, 18, 12, (0.82, 0.82, 1.35))
+    return [k.done(smooth=70, weighted=False) for k in (dj, king, kelip)]
+
+
 def desk(P):
     """The four places of the team: songs, LCD, lights, sound."""
     p = Part('desk')

@@ -1,19 +1,19 @@
-/* app.js: the pages and buttons. Data lives in Store, sums in Calc, pictures in FX, the note for tonight in Team. */
+/* app.js: the pages and buttons. Data lives in Store, sums in Calc, pictures in FX, the note for the day in Team. */
 (function () {
   'use strict';
   const NAME = 'PA Team Notes', T = (s, ...v) => Lang.t(s, ...v);
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
   const pad = n => String(n).padStart(2, '0'), ico = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`, clamp = Calc.clamp;
-  /* the glass icons made in Blender: a strip of 16 pictures, turned by the style sheet */
-  const ICON3 = { home: 'home', time: 'times', lcd: 'lcd', lights: 'light', sound: 'sound', song: 'song', report: 'report', ai: 'ai', setup: 'setup', pack: 'pack' };
+  /* the glass icons made in Blender: a strip of 16 pictures, turned by the style sheet. LCD is the Monkey King, Lights is Kelip the firefly, Sound is the DJ */
+  const ICON3 = { home: 'home', time: 'times', lcd: 'king', lights: 'kelip', sound: 'dj', song: 'song', report: 'report', ai: 'ai', setup: 'setup', talk: 'talk', pack: 'pack' };
   const i3 = n => ICON3[n] ? `<em class="i3" style="background-image:url(img/${ICON3[n]}.webp)" aria-hidden="true"></em>` : '';
   const load3 = () => Promise.all(Object.values(ICON3).map(n => new Promise((ok, no) => { const p = new Image(); p.onload = ok; p.onerror = no; p.src = `img/${n}.webp`; }))).then(() => document.body.classList.add('has-i3'), () => {});
   const rows = o => Object.entries(o || {}).filter(e => e[1]).map(([id, v]) => Object.assign({}, v, { id })).sort((a, b) => (a.n || 0) - (b.n || 0));
   const fmt = v => Number(Number(v).toFixed(1)), thousands = v => Math.round(v).toLocaleString('en-US');
   const mem = { get(k) { try { return localStorage.getItem('pa-' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('pa-' + k, v); } catch (e) { /* private window */ } } };
 
-  /* ---------- time. A day runs until 5 in the morning, so a midnight countdown stays in tonight's plan ---------- */
+  /* ---------- time. A day runs until 5 in the morning, so a midnight service stays in one plan ---------- */
   const dayOf = d => { const x = new Date(d.getTime() - 5 * 3600e3); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
   const today = () => dayOf(new Date());
   const mins = t => { const [h, m] = String(t).split(':').map(Number); return (h < 5 ? h + 24 : h) * 60 + m; };
@@ -50,7 +50,7 @@
 
   /* ---------- reading and changing settings ---------- */
   let cache = new Map();
-  const get = p => { if (!cache.has(p)) cache.set(p, Store.get(p) || {}); return cache.get(p); };
+  const get = p => { if (!cache.has(p)) cache.set(p, Team.wear(p, Store.get(p) || {})); return cache.get(p); };
   const peek = b => { const i = b.indexOf(':'); return b.slice(i + 1).split('.').reduce((o, k) => o === undefined || o === null ? undefined : o[k], get(b.slice(0, i))); };
   const nest = (keys, v) => keys.reduceRight((o, k) => ({ [k]: o }), v);
   const set = (p, data) => { cache.delete(p); Store.patch(p, data); };
@@ -102,11 +102,11 @@
   async function send(list) {
     for (const f of list) {
       const kind = Store.kindOf(f.name, f.type), row = document.createElement('div'); row.className = 'send new'; row.innerHTML = `<span></span><div class="bar busy"><i></i></div>`; $('#sending').append(row); const say = s => { row.firstChild.textContent = s; };
-      if (Store.mode === 'claude' && kind === 'slides') { row.lastChild.remove(); say(`${f.name}: this web page shows PDF, pictures and MP4. In PowerPoint choose File, Save As, PDF, then send the PDF. The PC program takes PowerPoint files directly.`); setTimeout(() => row.remove(), 16000); continue; }
+      if (Store.mode !== 'pc' && kind === 'slides') { row.lastChild.remove(); say(`${f.name}: this web page shows PDF, pictures and MP4. In PowerPoint choose File, Save As, PDF, then send the PDF. The PC program takes PowerPoint files directly.`); setTimeout(() => row.remove(), 16000); continue; }
       say(`Sending ${f.name}`); FX.sending = 1;
       try {
         await Store.upload(f, p => { row.lastChild.classList.remove('busy'); row.querySelector('.bar i').style.transform = `scaleX(${p})`; say(`Sending ${f.name}: ${Math.round(p * 100)}%`); });
-        row.remove(); toast(`${f.name} is ready on all your devices`); log(`File sent: ${f.name}`);
+        row.remove(); toast(Store.mode === 'device' ? `${f.name} is ready` : `${f.name} is ready on all your devices`); log(`File sent: ${f.name}`);
       } catch (e) { row.lastChild.remove(); say(`${f.name}: ${(e && e.message) || 'it could not be sent.'}`); setTimeout(() => row.remove(), 12000); }
       FX.sending = 0;
     }
@@ -121,11 +121,13 @@
   }
   const modeName = id => { const m = Calc.MODES.find(k => k.id === id); return m ? m.name : ''; };
   function runItem(id) { const p = Store.get('plan/' + id); if (!p) return; if (p.mode) applyMode(p.mode); if (p.file && fileOf(p.file)) showFile(p.file); set('plan/' + id, { done: true }); log(`Plan: ${p.what}`); }
+  function openDay(d) { planDay = d; $('#planDay').value = d; $('#homeDay').value = d; Team.open(d); cache.delete('team/' + d); soon(); }
   function fillPlan(start, end) {
     const day = planDay, s = mins(start), e = Math.max(mins(end), s + 5), here = day === today(), room = here ? s - nowMins() - 1 : 999, k = room >= 95 ? 1 : Math.max(0, room / 95);
-    const steps = [[-90, 'Power on: mixer and PC first, amplifiers last', 'pack'], [-80, 'LCD test: open the LCD screen and send the files', ''], [-65, 'Light test: each row, each moving head', ''], [-45, 'Sound check: every mic, music, walk to the last row', ''], [-20, 'Doors open', 'doors']];
+    const church = Team.kind === 'church', sung = Team.songs().reduce((a, x) => { const [m, q] = String(x.len).split(':').map(Number); return a + m + q / 60; }, 0) || 25, talk = Math.min(e - 5, s + Math.ceil((sung + 5) / 5) * 5);
+    const steps = [[-90, 'Power on: mixer and PC first, amplifiers last', 'pack'], [-80, church ? 'LCD test: song words, Bible verses, sermon slides' : 'LCD test: open the LCD screen and send the files', ''], [-65, 'Light test: each row, each moving head', ''], [-45, church ? 'Sound check: every mic, the band, the pastor\'s mic' : 'Sound check: every mic, music, walk to the last row', ''], [-20, 'Doors open', 'doors']];
     Store.list('plan').filter(p => p.day === day && p.auto && !p.done).forEach(p => Store.drop('plan/' + p.id));
-    const out = (k > 0.08 ? steps.map(([o, w, m]) => [s + o * k, w, m]) : []).concat([[s, 'Start', 'talk'], [e, 'End, soft music', 'doors'], [e + 20, 'Power off: amplifiers first, mixer last. Keep the record', 'off']]);
+    const out = (k > 0.08 ? steps.map(([o, w, m]) => [s + o * k, w, m]) : []).concat(church ? [[s, 'Service starts: worship songs', ''], [talk, 'Sermon', 'talk']] : [[s, 'Start', 'talk']], [[e, 'End, soft music', 'doors'], [e + 20, 'Power off: amplifiers first, mixer last. Keep the record', 'off']]);
     out.forEach(([t, what, mode], i) => set('plan/' + Store.uid() + i, { day, time: clock(t), what, mode, who: '', file: '', done: false, auto: true, t: Date.now() + i }));
     log('Plan filled'); toast(k < 1 && k > 0.08 ? 'Plan ready. The setup steps are squeezed into the time left.' : 'Plan ready. Change any line you like.');
   }
@@ -162,10 +164,10 @@
 
   function lists() {
     const info = get('state/info'), l = get('state/lcd'), F = files(), live = l.src === 'file' ? l.file : '';
-    build('files', JSON.stringify([F.map(f => [f.id, f.state, f.pdf]), live, armed, Store.canWrite]), () => F.length ? F.map(f => {
+    build('files', JSON.stringify([F.map(f => [f.id, f.state, f.pdf]), live, armed, Store.canWrite, Store.mode]), () => F.length ? F.map(f => {
       const tag = { pdf: 'PDF', slides: 'PPT', image: 'PIC', video: 'VID', audio: 'MP3' }[f.kind] || Store.ext(f.name).slice(0, 4).toUpperCase();
       return `<div class="file${f.id === live ? ' live' : ''}${f.state === 'converting' ? ' busy' : ''}${fresh('f' + f.id)}"><span class="ty">${esc(tag)}</span><span><b>${esc(f.name)}</b><small>${size(f.size)}, ${hm(f.t)}${f.state === 'converting' ? ', turning into pages' : f.state === 'failed' ? ', needs PDF' : ''}</small></span><span class="row">${canShow(f) ? `<button class="btn" type="button" data-show="${esc(f.id)}">${f.id === live ? 'On LCD' : 'Show'}</button>` : ''}<button class="btn sq" type="button" data-take="${esc(f.id)}" aria-label="Save ${esc(f.name)} on this device" title="Save on this device">${ico('save')}</button><button class="btn ${armed === f.id ? 'warn' : 'sq'}" type="button" data-del="${esc(f.id)}" aria-label="Delete ${esc(f.name)}" title="Delete">${armed === f.id ? 'Delete?' : ico('trash')}</button></span></div>`;
-    }).join('') : '<p class="empty">No files yet. Send slides, pictures or video from your phone or PC. They appear here on every device.</p>');
+    }).join('') : `<p class="empty">${Store.mode === 'device' ? 'No files yet. Choose slides, pictures or video. They stay on this device.' : 'No files yet. Send slides, pictures or video from your phone or PC. They appear here on every device.'}</p>`);
 
     const kind = l.src === 'file' ? (fileOf(l.file) || {}).kind : '', paged = Lcd.pages > 0, vid = kind === 'video' || kind === 'audio', sig = JSON.stringify([l.src, l.black, l.play, vid, paged, Lcd.pages, l.page, Store.info.windows && kind === 'slides']);
     $$('.lcdkeys').forEach((k, i) => {
@@ -196,6 +198,7 @@
   function arm(id) { armed = id; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = ''; soon(); }, 4000); soon(); }
 
   function planUI() {
+    if (document.activeElement !== $('#aKind')) $('#aKind').value = Team.kind;
     const list = planOf(planDay), here = planDay === today(), w = where(), F = files();
     const row = p => { const small = false, f = F.find(k => k.id === p.file), on = w.on && w.on.id === p.id && here; return `<div class="it${p.done ? ' done' : ''}${on ? ' now' : ''}${fresh('p' + p.id)}"><span class="pt"></span><time>${esc(p.time)}</time><span><b>${esc(p.what)}</b>${small ? '' : `<small>${[p.who, modeName(p.mode), f && 'LCD: ' + f.name].filter(Boolean).map(esc).join(', ')}</small>`}</span><span class="row">${p.done ? `<button class="btn sq" type="button" data-undo="${p.id}" aria-label="Mark as not done">${ico('check')}</button>` : `<button class="btn" type="button" data-run="${p.id}">Go</button>`}${small ? '' : `<button class="btn sq" type="button" data-edit="${p.id}" aria-label="Change">${ico('edit')}</button><button class="btn sq" type="button" data-pdel="${p.id}" aria-label="Remove">${ico('trash')}</button>`}</span></div>`; };
     build('planList', JSON.stringify([list, w.on && w.on.id, here, F.map(f => f.id)]), () => list.length ? list.map(row).join('') : `<p class="empty">No plan for ${esc(longDay(planDay))} yet. Use Make a plan for me, or add your own lines.</p>`);
@@ -269,7 +272,7 @@
   const SHOW = { db: v => v <= -60 ? 'off' : fmt(v) + ' dB', pct: v => Math.round(v) + '%', deg: v => Math.round(v) + '°', sign: v => (v > 0 ? '+' : '') + v };
   let held = null;
   const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min)).toFixed(4));
-  function put(el, v) { if (v === undefined || el === held || el === document.activeElement && el.type !== 'range' && el.tagName !== 'SELECT') return; let s = String(v); if (Lang.now === 'zh' && /:(zones|ch)\..*name$|\.(note|setup|pack)$/.test(el.dataset.b || '') ) s = Lang.t(s); if (el.value !== s) el.value = s; if (el.type === 'range') fill(el); }
+  function put(el, v) { if (v === undefined || el === held || el === document.activeElement && el.type !== 'range' && el.tagName !== 'SELECT') return; let s = String(v); if (Lang.now === 'zh' && /:(zones|ch)\..*name$|\.(note|setup|talk|pack)$/.test(el.dataset.b || '') ) s = Lang.t(s); if (el.value !== s) el.value = s; if (el.type === 'range') fill(el); }
   function sync() {
     for (const el of $$('[data-b]')) put(el, peek(el.dataset.b));
     for (const el of $$('[data-sw]')) { let v = !!peek(el.dataset.sw); if (el.dataset.inv) v = !v; el.setAttribute('aria-checked', v); }
@@ -287,7 +290,7 @@
   function soon() { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; update(); }); } }
   function update() {
     cache = new Map(); model(); const l = V.lcd, a = get('state/audio'), f = l.src === 'file' ? fileOf(l.file) : null;
-    lists(); planUI(); Team.draw(); advice(); circuitUI(); specUI(); sync();
+    lists(); planUI(); gotUI(); Team.draw(); advice(); circuitUI(); specUI(); sync();
     count('lux', Math.round(V.lux)); count('back', Math.round(V.back)); wide('luxBar', V.lux / 500); wide('backBar', (V.back - 40) / 60);
     words('lcdNum', l.black ? 'Off' : Lcd.pages ? String(l.page) : f && (f.kind === 'video' || f.kind === 'audio') ? (l.play ? 'Play' : 'Stop') : 'On'); words('lcdUnit', Lcd.pages && !l.black ? `of ${Lcd.pages} pages` : lcdName().slice(0, 26)); wide('lcdBar', Lcd.pages ? l.page / Lcd.pages : l.black ? 0 : 1);
     words('masterText', V.silent ? 'no sound' : `master ${fmt(a.master.db)} dB`); words('zonesText', `${V.zones.filter(z => z.on).length} of ${V.zones.length} on`); words('lcdText', lcdName() + (Lcd.pages && !l.black ? `, page ${l.page} of ${Lcd.pages}` : ''));
@@ -302,11 +305,22 @@
   const PAGES = { home: 'home', plan: 'home', times: 'times', lcd: 'lcd', lights: 'lights', sound: 'sound', spectrum: 'sound', circuit: 'sound', report: 'report', ai: 'ai', connect: 'connect', screen: 'screen' };
   let route = '';
   function go() {
+    if (location.hash.startsWith('#note=')) { came = location.hash.slice(6); history.replaceState(null, '', location.pathname + location.search + '#home'); incoming(); }
     const r = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home', was = route; if (r === was) return; route = r; const page = PAGES[r];
     document.body.dataset.page = page; screen(r === 'screen'); if (r === 'screen') return;
     $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + page)); $$('[data-tab]').forEach(t => t.classList.toggle('on', t.dataset.tab === r)); $$('.tabs a').forEach(a => a.setAttribute('aria-selected', a.hash === '#' + r));
     $$('#nav a').forEach(a => { if (a.hash === '#' + page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); slide(); if (was && PAGES[was] !== page) scrollTo(0, 0); eyeAt(page); if (page === 'connect') connectUI(); if (page === 'ai') greet(); if (was && FX.motion) FX.decode($$('#v-' + page + ' h2')); soon(); place();
   }
+  /* a note that came with a link: opened at once when this day is still empty, else you choose */
+  let came = '', offered = null; const HALL = { len: [2, 200], wid: [2, 200], uf: [0.2, 1], mf: [0.4, 1], bl: [100, 200000], bd: [1, 90], bm: [1, 60], sens: [70, 120], watts: [1, 5000], count: [1, 40], first: [1, 100], last: [1, 200], noise: [40, 70] };
+  function extra(d) { const o = {}, c = get('state/calc'), h = {}, t = planOf(d).slice(0, 30).map(p => [p.time, p.what, p.who || '', p.mode || '']); if (t.length) o.t = t; for (const k in HALL) if (Number(c[k]) !== D['state/calc'][k]) h[k] = Number(c[k]); if (Object.keys(h).length) o.h = h; if (V && V.heads.length !== 4) o.n = V.heads.length; return o; }
+  async function incoming() {
+    if (!came || !V || !Store.ready('songs')) return; const s = came; came = ''; let o = null; try { o = await Share.read(s); } catch (e) { /* cut in half, or not a note */ } const n = o && Team.unbundle(o);
+    if (!n) return toast('This link is not complete. Ask your friend to send it again.', true); if (!Store.canWrite) return refuse(); openDay(n.day); n.more = o;
+    if (JSON.stringify(Object.assign(Team.bundle(n.day), extra(n.day))) === JSON.stringify(o)) return toast('This note is already here.'); offered = n; if (Store.mode === 'device' && !Team.touched(n.day)) DO.takeNote(); else { soon(); scrollTo(0, 0); }
+  }
+  function gotUI() { const n = offered; $('#gotNote').hidden = !n; if (n) $('#gotSay').textContent = T('{}: {} songs. You already have a note for this day.', longDay(n.day), n.songs.length); }
+
   /* the DNA lies over the steps, so each stretch has the colour of the song under it */
   function place() { const bar = $('#dnaSlot').getBoundingClientRect(), st = $('#steps').getBoundingClientRect(); if (bar.width) Dna.span(st.width ? (st.left - bar.left) / bar.width : 0, st.width ? (st.right - bar.left) / bar.width : 1); }
   function slide() { const a = $('#nav a[aria-current]'), s = $('.slide'); s.style.opacity = a ? 1 : 0; if (a) s.style.transform = `translateX(${a.offsetLeft}px) scaleX(${a.offsetWidth / 100})`; }
@@ -331,7 +345,7 @@
     if (!shape.link2) { shape.link2 = 1; FX.add($('#link2'), FX.link(pc ? [['Phone', 'phone'], ['PC program', 'pc'], ['Equipment', 'gear'], ['LCD', 'lcd']] : [['Phone', 'phone'], ['This page', 'pc'], ['LCD', 'lcd']])); }
     if (!pc) {
       const web = Store.mode === 'claude';
-      $('#how').innerHTML = `<p><b>Your phone</b><span>${web ? 'Open this same page in Claude on your phone. What you change shows on every device at once.' : 'This copy keeps its data in this browser only. Run the PC program to join your phone.'}</span></p><p><b>The LCD</b><span>On the PC joined to the LCD, open this page, go to LCD and press Open LCD screen here.</span></p><p><b>Your friend</b><span>${web ? 'Press Share. Your friend can look, and can change things only if you allow it.' : 'Send the report from the Report page.'}</span></p>`;
+      $('#how').innerHTML = `<p><b>Your phone</b><span>${web ? 'Open this same page in Claude on your phone. What you change shows on every device at once.' : Share.on() ? 'This website keeps the note on each phone. To give it to your team, press Send on WhatsApp on the Today page: the link opens the whole note on their phone. Send it again after a change.' : 'This copy keeps its data in this browser only. Run the PC program to join your phone.'}</span></p><p><b>The LCD</b><span>On the PC joined to the LCD, open this page, go to LCD and press Open LCD screen here.</span></p><p><b>Your friend</b><span>${web ? 'Press Share. Your friend can look, and can change things only if you allow it.' : 'Send the report from the Report page.'}</span></p>`;
       $('#gear').innerHTML = '<div class="p wide"><h2>What this page is</h2><p class="note">This page is a note for the team. It does not switch real lights or the mixer. Each person does that by hand, with the numbers on these pages.</p></div>'; return;
     }
     $('#how').innerHTML = (I.phone ? `<div><b>Your phone</b><div class="qr">${await qr(I.phone)}<span>Join the same Wi-Fi, then scan. Or open <code>${esc(I.addresses[0])}</code> and type PIN <b>${esc(I.pin)}</b></span></div></div>` : `<p><b>This device is joined</b><span>${I.local ? 'The PC has no Wi-Fi or network yet, so phones cannot join.' : 'You can control everything from here.'}</span></p>`)
@@ -394,6 +408,13 @@
   const heads = d => { set('state/heads', Object.fromEntries(V.heads.filter(h => pick === 'all' || h.id === pick).map(h => [h.id, d]))); touched(); };
   function howMany(n) { const now = V.heads.length, like = V.heads[0] || {}, d = {}; for (let i = 1; i <= 6; i++) { if (i > n) { if (V.heads.some(h => h.id === 'h' + i)) d['h' + i] = null; } else if (!V.heads.some(h => h.id === 'h' + i)) d['h' + i] = Object.assign(newHead(i), { on: !!like.on, dim: like.dim || 40, color: like.color || 'White', move: like.move || 'still' }); } if (n === now) return; if (pick !== 'all' && Number(pick.slice(1)) > n) pick = 'all'; set('state/heads', d); log(`${n} moving heads`); }
   const DO = {
+    takeNote() {
+      const n = offered, x = n.more, h = {}; offered = null; Team.take(n); planOf(n.day).forEach(p => Store.drop('plan/' + p.id));
+      (Array.isArray(x.t) ? x.t : []).slice(0, 30).filter(p => Array.isArray(p) && /^([01]\d|2[0-3]):[0-5]\d$/.test(p[0]) && typeof p[1] === 'string').forEach((p, i) => set('plan/' + Store.uid() + i, { day: n.day, time: p[0], what: p[1].slice(0, 120), who: String(p[2] || '').slice(0, 60), mode: modeName(p[3]) ? p[3] : '', file: '', done: false, auto: false, t: Date.now() + i }));
+      for (const k in HALL) { const v = x.h && x.h[k]; if (typeof v === 'number' && isFinite(v)) h[k] = clamp(v, HALL[k][0], HALL[k][1]); } if (Object.keys(h).length) set('state/calc', h); if (Number.isInteger(x.n)) howMany(clamp(x.n, 1, 6));
+      toast(T('Note opened: {} songs.', n.songs.length)); log('Note opened from a link'); soon();
+    },
+    leaveNote() { offered = null; toast('Your own note stays.'); soon(); },
     split() { Team.split(); }, speed() { Team.speed(); },
     roomOn() { set('state/room', { zones: Object.fromEntries(V.zones.map(z => [z.id, { on: true }])) }); touched(); log('All room lights on'); }, roomOff() { set('state/room', { zones: Object.fromEntries(V.zones.map(z => [z.id, { on: false }])) }); touched(); log('All room lights off'); },
     setLux() { const c = get('state/calc'), p = Calc.pickZones(V.zones, c.len * c.wid, c.uf, c.mf, V.want.lux, Calc.mode(c.act).front); set('state/room', { zones: Object.fromEntries(V.zones.map((z, i) => [z.id, { on: p.on[i] }])) }); touched(); log(`Room lights set for ${V.want.lux} lux`); },
@@ -441,7 +462,7 @@
     if (d.h && el.tagName === 'SELECT') { heads({ [d.h]: el.value }); log(`Moving head ${el.options[el.selectedIndex].text.toLowerCase()}`); }
     if (d.g) { const ks = d.g.split('.'), last = ks.pop(), o = ks.reduce((q, k) => q[k], gear); o[last] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value.trim(); try { gear = await Store.call('POST', 'api/config', gear); } catch (x) { toast(x.message, true); } if (el.tagName === 'SELECT') drawGear(); }
     if (el.id === 'headMany') { if (!Store.canWrite) { refuse(); return soon(); } howMany(Number(el.value)); }
-    if (el.id === 'pick') { const l = [...el.files]; el.value = ''; send(l); } if (el.id === 'specFile' && el.files[0]) { const f = el.files[0]; el.value = ''; Spectrum.open(f); } if (el.id === 'specHear') Spectrum.hear(el.checked); if (el.id === 'planDay' && el.value) { planDay = el.value; Team.open(planDay); soon(); }
+    if (el.id === 'pick') { const l = [...el.files]; el.value = ''; send(l); } if (el.id === 'specFile' && el.files[0]) { const f = el.files[0]; el.value = ''; Spectrum.open(f); } if (el.id === 'specHear') Spectrum.hear(el.checked); if (/^(planDay|homeDay)$/.test(el.id) && el.value) openDay(el.value); if (el.id === 'aKind') { if (!Store.canWrite) { refuse(); return soon(); } Team.setKind(el.value); soon(); }
     if (d.mood) { const s = Team.song(d.mood); if (s) Team.remood(s, el.value); }
   });
   document.addEventListener('keydown', e => {
@@ -462,7 +483,7 @@
     on('addMic', 'click', () => { let i = 1; while (get('state/audio').ch['m' + i]) i++; set('state/audio', { ch: { ['m' + i]: { n: Math.max(...V.chans.filter(k => k.n < 9).map(k => k.n), 0) + 0.1, name: 'Mic ' + i, kind: 'mic', db: 0, mute: true, lo: 0, mid: 0, hi: 0 } } }); });
     on('copyRep', 'click', () => copy(asText(sections(), today())));
     const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied. Paste it in any chat.'); } catch (e) { const a = document.createElement('textarea'); a.value = t; a.rows = 8; a.readOnly = true; $(PAGES[route] === 'home' ? '.give' : '#friendQr').append(a); a.select(); toast('Copy the marked text.'); } };
-    Team.init({ $, $$, esc, ico, i3, get, set, peek, poke, log, toast, build, fresh, files, fileOf, canShow, lcd, showFile, today, longDay, mem, refuse, soon, copy, askAi, V: () => V }); Team.ready = true;
+    Team.init({ $, $$, esc, ico, i3, get, set, peek, poke, log, toast, build, fresh, files, fileOf, canShow, lcd, showFile, today, longDay, mem, refuse, soon, copy, askAi, extra, mode: applyMode, V: () => V }); Team.ready = true;
     on('saveHtml', 'click', () => save(`PA-report-${today()}.html`, asHtml(sections(), today()))); on('saveCsv', 'click', () => save(`PA-report-${today()}.csv`, asCsv(sections())));
     on('keep', 'click', () => { set('records/' + Store.uid(), { day: today(), t: Date.now(), title: get('state/info').event || modeName(get('state/info').mode) || 'Record', sections: sections() }); log('Record kept'); toast('Kept with today\'s date.'); });
     on('motion', 'click', () => motion(!FX.motion, true)); on('lang', 'click', () => { Lang.set(Lang.now === 'zh' ? 'en' : 'zh'); for (const k in shape) delete shape[k]; $$('[data-h]').forEach(el => { if (el.classList.contains('answer')) delete el.dataset.h; }); soon(); slide(); });
@@ -485,19 +506,20 @@
   window.App = { loud, act };
   async function start(back) {
     back = back || {}; const m = mem.get('motion'); motion(m ? m === 'on' : !matchMedia('(prefers-reduced-motion:reduce)').matches, !!m); Boot.step('page', 0.5);
-    $('#nav').insertAdjacentHTML('beforeend', [['home', 'Tonight', 'home'], ['times', 'Times', 'time'], ['lcd', 'LCD', 'lcd'], ['lights', 'Lights', 'lights'], ['sound', 'Sound', 'sound'], ['report', 'Report', 'report'], ['ai', 'AI', 'ai']].map(([id, n, i]) => `<a href="#${id}">${i3(i)}${ico(i)}<span>${n}</span></a>`).join(''));
+    $('#nav').insertAdjacentHTML('beforeend', [['home', 'Today', 'home'], ['times', 'Times', 'time'], ['lcd', 'LCD', 'lcd'], ['lights', 'Lights', 'lights'], ['sound', 'Sound', 'sound'], ['report', 'Report', 'report'], ['ai', 'AI', 'ai']].map(([id, n, i]) => `<a href="#${id}">${i3(i)}${ico(i)}<span>${n}</span></a>`).join(''));
     $('#pMode').innerHTML = '<option value="">Leave as it is</option>' + Calc.MODES.map(k => `<option value="${k.id}">${k.name}</option>`).join(''); $('#specDemos').innerHTML = Object.entries(Spectrum.EXAMPLES).map(([id, n]) => `<button class="btn" type="button" data-demo="${id}">${n}</button>`).join('');
-    $('#asks').innerHTML = ['My mic is howling', 'How loud should I set it?', 'What is wrong with the sound?', 'Good lights for a slow song', 'How do I show slides?'].map(q => `<button class="btn" type="button" data-ask="${q}">${q}</button>`).join(''); $('#planDay').value = planDay; $$('input[type=range]').forEach(fill);
+    $('#asks').innerHTML = ['My mic is howling', 'How loud should I set it?', 'What is wrong with the sound?', 'Good lights for a slow song', 'How do I show slides?'].map(q => `<button class="btn" type="button" data-ask="${q}">${q}</button>`).join(''); $('#planDay').value = $('#homeDay').value = planDay; $$('input[type=range]').forEach(fill);
     model(); wire();
     FX.add($('#logo'), FX.logo); FX.add($('#stage'), FX.stage); FX.add($('#ribbon'), FX.ribbon); $$('.lcdcv').forEach(cv => FX.add(cv, (x, w, h, t) => Lcd.paint(x, w, h, t, true))); $$('.radar').forEach(cv => FX.add(cv, FX.radar)); $$('.fan').forEach(cv => FX.add(cv, FX.fan)); $$('.plancv').forEach(cv => FX.add(cv, FX.plan)); FX.add($('#gauge'), FX.gauge); FX.add($('#beam'), FX.beam); FX.add($('#spec'), FX.spec); FX.add($('#orb'), FX.orb); FX.add($('#link1'), FX.link([['Phone', 'phone'], ['System', 'pc'], ['LCD', 'lcd']])); FX.add($('#screenCv'), (x, w, h, t) => Lcd.paint(x, w, h, t, false));
-    Lcd.onChange = soon; Spectrum.onChange(soon); Store.on(ch => { if (ch.includes('refused')) refuse(); soon(); });
+    Lcd.onChange = soon; Spectrum.onChange(soon); Store.on(ch => { if (ch.includes('refused')) refuse(); soon(); if (Store.ready('songs')) { incoming(); if (!looked) { looked = true; const d = Store.list('songs').map(s => s.day).filter(x => x > today()).sort()[0]; if (d && planDay === today() && !Team.touched(today())) openDay(d); } } }); let looked = false;      /* nothing written for today: open the next note */
     if (back.hash) location.hash = back.hash; for (const k in back.typed || {}) if ($('#' + k)) $('#' + k).value = back.typed[k]; (back.chat || []).forEach(c => { chat.push(c); bubble(c); });
     load3(); go(); let day = today(); Boot.step('page');
     Promise.all([Boot.engine, Boot.dna]).then(([ok, bytes]) => { const big = !Boot.open; if (big) { [Dna.see, Dna.tilt] = Boot.view(); Dna.build = 0; } return Dna.start($(big ? '#bootDna' : '#dnaSlot'), ok ? bytes : null); }).then(() => { Boot.step('dna'); place(); if (Boot.open && !$('#dnaSlot canvas')) { Dna.build = 1; Dna.mount($('#dnaSlot')); } }); Boot.engine.then(ok => ok && !lcdOnly() ? Boot.hall : null).then(b => b && window.Hall ? Hall.start(b) : false).then(ok => { Boot.step('hall'); if (!ok) return; document.body.classList.add('has3d'); Hall.onLost = () => { $('#seeBox').hidden = true; soon(); }; eyeAt(PAGES[route]); soon(); });
     Boot.onOpen(() => { slide(); place(); if (FX.motion) FX.decode([$('#sysName'), ...$$('.view.on h2')]); });
-    setInterval(() => { const d = new Date(); $('#clock').innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<span>:${pad(d.getSeconds())}</span>`; if (V && !document.hidden) { if (today() !== day) { if (planDay === day) { planDay = today(); $('#planDay').value = planDay; Team.open(planDay); } day = today(); Store.watch('log/' + day); soon(); } if (d.getSeconds() === 0) soon(); else tickPlan(); } }, 1000);
+    setInterval(() => { const d = new Date(); $('#clock').innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<span>:${pad(d.getSeconds())}</span>`; if (V && !document.hidden) { if (today() !== day) { if (planDay === day) openDay(today()); day = today(); Store.watch('log/' + day); soon(); } if (d.getSeconds() === 0) soon(); else tickPlan(); } }, 1000);
     await Store.start({ docs: ['state/info', 'state/lcd', 'state/room', 'state/heads', 'state/audio', 'state/calc', 'state/check', 'log/' + today(), 'team/' + today()], lists: ['plan', 'files', 'records', 'songs'], defaults: D }); Boot.step('notes'); $('.byhand').hidden = Store.mode === 'pc';
-    $('#pick').disabled = !Store.canUpload; $('#dropHint').textContent = !Store.canUpload ? 'Only people who can edit this page may send files' : Store.mode === 'claude' ? 'PDF, pictures, MP4. Save PowerPoint as PDF first' : 'PowerPoint, PDF, pictures, video';
+    $('#pick').disabled = !Store.canUpload; $('#dropHint').textContent = !Store.canUpload ? 'Only people who can edit this page may send files' : Store.mode === 'pc' ? 'PowerPoint, PDF, pictures, video' : 'PDF, pictures, MP4. Save PowerPoint as PDF first'; if (Store.mode === 'device') $('#lcdHow').textContent = 'Press this on the PC that is joined to the LCD. Then use the arrow keys of that PC, and B for black.';
+    if (Share.on()) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'site.webmanifest'; document.head.append(l); }
     if (route === 'connect') connectUI(); soon(); await Ai.init(); aiWho();
   }
   const hot = window.claude && window.claude.hot; aiWhoSafe();

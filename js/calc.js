@@ -12,10 +12,10 @@
   /* lux 300-500 for classes and halls follows MS 1525. The other light targets are working values. */
   const MODES = [
     { id: 'doors', name: 'Doors open', lux: 200, db: 65, kind: 'music', mics: 0, pc: true, heads: null },
-    { id: 'talk', name: 'Slides talk', lux: 100, db: 72, kind: 'speech', mics: 1, pc: true, front: true,
+    { id: 'talk', name: 'Talk or sermon', lux: 100, db: 72, kind: 'speech', mics: 1, pc: true, front: true,
       heads: { on: true, pan: 150, tilt: 32, color: 'White', move: 'still', strobe: 0, gobo: 'Open' } },
     { id: 'meet', name: 'Meeting', lux: 300, db: 70, kind: 'speech', mics: 2, pc: false, heads: null },
-    { id: 'show', name: 'Music show', lux: 20, db: 92, kind: 'music', mics: 9, pc: true, front: true,
+    { id: 'show', name: 'Songs and music', lux: 20, db: 92, kind: 'music', mics: 9, pc: true, front: true,
       heads: { on: true, pan: 40, tilt: 40, color: 'Blue', move: 'circle', strobe: 0, gobo: 'Open', dim: 90 } },
     { id: 'pack', name: 'Set up', lux: 300, db: 0, kind: 'music', mics: 0, pc: false, heads: null },
     { id: 'off', name: 'All off', lux: 0, db: 0, kind: 'music', mics: 0, pc: false, heads: null }
