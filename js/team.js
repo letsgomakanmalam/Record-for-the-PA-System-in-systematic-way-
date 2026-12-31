@@ -58,7 +58,7 @@
 
   /* the same in two or three words, for the names in the picture */
   function brief(st, id) {
-    const t = team(), s = st.song || (st.empty ? Object.assign({ len: '', mood, tempo }, fresh(mood, tempo)) : null); if (!s) return t[id].who || T(t[id][st.id + 'Ok'] ? 'Ready' : 'Not ready yet');
+    const t = team(), s = st.song || (st.empty ? Object.assign({ len: '', mood, tempo }, fresh(mood, tempo)) : null); if (!s) return t[id].who;
     if (id === 'song') return list2([T(tempoOf(s).name), s.len]); if (id === 'lcd') { const f = s.lcd.file && A.fileOf(s.lcd.file); return f ? f.name : T('Song name'); }
     if (id === 'light') return list2([T(s.light.color), s.light.dim + '%']); return list2([T(s.sound.mics > 1 ? '{} mics' : '{} mic', s.sound.mics), s.sound.db + ' dB']);
   }
@@ -68,7 +68,7 @@
     const on = !!(root.Hall && Hall.ok), { esc, ico, build } = A; A.$('#views3d').hidden = A.$('#lev').hidden = !on; if (!on) { A.$('#tags').innerHTML = ''; FX.tags = null; return; }
     if (Hall.place === 'eye') Hall.go(view || me || 'desk'); const t = team(), near = !view;
     build('views3d', view + me + z, () => VIEW.map(([k, n]) => `<button type="button" data-view="${k}" aria-pressed="${k === view}">${T(k ? n : me ? 'My place' : 'Our desk')}</button>`).join(''));
-    if (build('tags', JSON.stringify([POSTS.map((p, i) => [t[p.id].who, st.ok[i], brief(st, p.id)]), near, me, z]), () => POSTS.map((p, i) => `<button type="button" class="tag ${p.id}${me === p.id ? ' mine' : ''}${st.ok[i] ? ' ok' : ''}" data-iam="${me === p.id ? '' : p.id}"><b>${T(p.name)}${st.ok[i] ? ico('check') : ''}</b><span translate="no">${esc(near && t[p.id].who ? t[p.id].who : brief(st, p.id))}</span></button>`).join(''))) { FX.tags = A.$$('.tag'); A.$('#tags').classList.toggle('far', !near); FX.tagNew(); }
+    if (build('tags', JSON.stringify([POSTS.map((p, i) => [t[p.id].who, st.ok[i], brief(st, p.id)]), near, me, z]), () => POSTS.map((p, i) => `<button type="button" class="tag ${p.id}${me === p.id ? ' mine' : ''}${st.ok[i] ? ' ok' : ''}" data-iam="${me === p.id ? '' : p.id}"><b>${T(p.name)}${st.ok[i] ? ico('check') : ''}</b>${(w => w ? `<span translate="no">${esc(w)}</span>` : '')(near ? t[p.id].who : brief(st, p.id))}</button>`).join(''))) { FX.tags = A.$$('.tag'); A.$('#tags').classList.toggle('far', !near); FX.tagNew(); }
     build('levs', Hall.level + z, () => Hall.LEVELS.map((n, i) => `<button type="button" data-level="${i}" aria-pressed="${i === Hall.level}" class="${i <= Hall.level ? 'in' : ''}" title="${T(n)}">${i}</button>`).join(''));
     if (!speeds.length || A.$('#levNow').textContent !== String(Hall.level)) A.$('#levNow').textContent = Hall.level; const say = colon(Hall.level, T(Hall.LEVELS[Hall.level])) + dot() + (speeds.length || !matchMedia('(hover:hover)').matches ? '' : gap() + T('Keys 0 to 9 change it too.')); if (A.$('#levSay').textContent !== say) A.$('#levSay').textContent = say; A.$('#splitBtn').setAttribute('aria-pressed', !!Hall.split);
   }
@@ -97,7 +97,7 @@
     const st = picked(), info = A.get('state/info'), base = { set: st.id, zones: V.zones, heads: V.heads, mics: V.mics, lux: 0, level: 0, people: 1, mood: '', bpm: 90 };
     if (!st.song && !st.empty) return Object.assign(base, { zones: V.zones.map(z => Object.assign({}, z, { on: true })), lux: 340, heads: V.heads.map(h => Object.assign({}, h, { on: false })), mics: V.mics.map(m => Object.assign({}, m, { open: false })), people: 0, lcd: { title: st.id === 'pack' ? T('Thank you') : info.event || T('Test picture'), sub: '', rgb: st.rgb, test: st.id === 'setup' } });
     const s = st.song || Object.assign({ title: T('Song {}', st.n), by: T(Calc.mood(mood).name), mood, tempo }, fresh(mood, tempo)), m = Calc.mood(s.mood), rgb = rgbOf(s), f = s.lcd.file && A.fileOf(s.lcd.file);
-    return Object.assign(base, { zones: V.zones.map(z => Object.assign({}, z, { on: false })), mood: s.mood, bpm: tempoOf(s).bpm, level: Calc.clamp((s.sound.db - 45) / 50, 0.05, 1), lcd: { title: s.title, sub: s.by || '', rgb, file: f ? f.name : '' }, mics: V.mics.map((c, i) => Object.assign({}, c, { open: i < s.sound.mics })),
+    return Object.assign(base, { zones: V.zones.map(z => Object.assign({}, z, { on: false })), mood: s.mood, db: s.sound.db, bpm: tempoOf(s).bpm, level: Calc.clamp((s.sound.db - 45) / 50, 0.05, 1), lcd: { title: s.title, sub: s.by || '', rgb, file: f ? f.name : '' }, mics: V.mics.map((c, i) => Object.assign({}, c, { open: i < s.sound.mics })),
       heads: V.heads.map((h, k) => Object.assign({}, h, { on: true, color: s.light.color, rgb, move: s.light.move, dim: s.light.dim, speed: s.light.speed, size: 50, strobe: 0, gobo: s.light.gobo || 'Open', pan: (k % 2 ? -1 : 1) * m.pan, tilt: m.tilt })) });
   }
 

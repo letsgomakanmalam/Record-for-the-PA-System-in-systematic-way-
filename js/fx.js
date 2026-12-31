@@ -112,7 +112,7 @@
     haze.forEach(p => { const px = ((p.x + t * 0.008 * p.s) % 1) * 2 - 1, py = ((p.y - t * 0.014 * p.s) % 1 + 1) % 1 * 2 - 1; disc(x, px * S, py * S, 1 * p.s + 0.3, c(INK, 0.28 * p.s)); });
   }
   /* on top of the 3D hall: a ring that stays on the LCD, scales for light and sound, and a line from each person to what they look after */
-  const ROLE = [['song', '195,155,255'], ['lcd', BLUE], ['light', AMBER], ['sound', TEAL]], tagAt = {};
+  const ROLE = [['song', '195,155,255'], ['lcd', BLUE], ['light', AMBER], ['sound', TEAL]], tagAt = {}; let wasNear = null;
   function over(x, w, h, t, dt) {
     const V = FX.V, K = V.look || V, P = Hall.places(), me = root.Team ? Team.me : '', e = 1 - Math.pow(1 - boot(), 3), small = w < 520, inside = p => p.front && p.x > -40 && p.x < w + 40 && p.y > -30 && p.y < h + 30;
     /* four corners, like a camera */
@@ -125,26 +125,36 @@
       for (let i = 0; i < 60; i++) { const a = i / 60 * TAU - PI / 2, lit = i / 60 < frac, now = i === sec; x.strokeStyle = now ? c(INK, see) : lit ? c(V.soon ? AMBER : TEAL, (0.5 + 0.35 * Math.sin(t * 2 - i * 0.25)) * see) : c(INK, 0.11 * see); x.beginPath(); x.arc(cx, cy, R * 1.12, a + 0.016, a + TAU / 60 - 0.016); x.stroke(); }
       arc(x, cx, cy, R * 1.05, 0, TAU * e, c(TEAL, 0.4 * see), 1); x.setLineDash([R * 0.05, R * 0.035]); arc(x, cx, cy, R * 1.2, -t * 0.09, -t * 0.09 + TAU * e, c(INK, 0.22 * see), 1); x.setLineDash([]);
       for (let i = 0; i < 3; i++) { const a = t * (0.35 + i * 0.12) * (i % 2 ? -1 : 1) + i * 2.1, r = R * (i === 1 ? 1.05 : 1.2); disc(x, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.4, c([AMBER, TEAL, BLUE][i], see)); arc(x, cx, cy, r, a - (i % 2 ? -0.35 : 0.35), a, c([AMBER, TEAL, BLUE][i], 0.75 * see), 1.8); }
-      for (const s of [-1, 1]) {                                     /* light on the left, sound on the right */
+      const say = ease('sayit', K.mood ? 1 : 0, dt, 4) * see; if (say > 0.02) for (const s of [-1, 1]) {      /* light on the left, sound on the right, with the numbers from the note */
         const v = s < 0 ? ease('sl', clamp(K.mood && K.heads[0] ? K.heads[0].dim / 100 : K.lux / 340, 0, 1), dt, 4) : ease('sr', clamp(K.level, 0, 1), dt, 4), rgb = s < 0 ? AMBER : TEAL, r = R * 1.3, a0 = 0.62, at = a => s < 0 ? PI - a : a;
-        x.lineCap = 'round'; x.lineWidth = Math.max(2.5, R * 0.03); x.strokeStyle = c(INK, 0.16 * see); x.beginPath(); x.arc(cx, cy, r, at(a0), at(-a0), s > 0); x.stroke(); x.strokeStyle = c(rgb, 0.95 * see); x.beginPath(); x.arc(cx, cy, r, at(a0), at(a0 - 2 * a0 * Math.max(0.01, v)), s > 0); x.stroke(); x.lineCap = 'butt';
-        if (cx + s * (r + 6) > 4 && cx + s * (r + 6) < w - 4) text(x, s < 0 ? 'light' : 'sound', cx + Math.cos(at(a0)) * r + s * (small ? 6 : 10), cy - Math.sin(a0) * r - 11, small ? 12.5 : 14, c(rgb, 0.9 * see), 'center', 500);
+        x.lineCap = 'round'; x.lineWidth = Math.max(2.5, R * 0.03); x.strokeStyle = c(INK, 0.16 * say); x.beginPath(); x.arc(cx, cy, r, at(a0), at(-a0), s > 0); x.stroke(); x.strokeStyle = c(rgb, 0.95 * say); x.beginPath(); x.arc(cx, cy, r, at(a0), at(a0 - 2 * a0 * Math.max(0.01, v)), s > 0); x.stroke(); x.lineCap = 'butt';
+        if (cx + s * (r + 6) > 4 && cx + s * (r + 6) < w - 4) text(x, s < 0 ? `${K.heads[0] ? K.heads[0].dim : 0}%` : `${K.db || 0} dB`, cx + Math.cos(at(a0)) * r + s * (small ? 6 : 10), cy - Math.sin(a0) * r - 11, small ? 12.5 : 14, c(rgb, 0.95 * say), 'center', 500);
       }
     }
     /* names, and lines from each person to their part of the hall */
-    const want = P.near ? w * 0.62 : w - 50, head = P.heads.length ? P.heads.reduce((a, b) => Math.abs(b.x - want) < Math.abs(a.x - want) ? b : a) : P.lcd, box = inside(P.boxes[1]) ? P.boxes[1] : P.boxes[0], to = [P.near ? P.song : P.foot, P.top, head, box], tags = FX.tags || [];
-    ROLE.forEach(([id, rgb], i) => {
-      const el = tags[i], near = P.near, home = P.crew[i], thing = to[i], mine = me === id, on = me ? (mine ? 1 : 0.2) : 0.62, tw = el ? el.offsetWidth : 80, thh = el ? el.offsetHeight : 40, p = near ? home : thing, vis = Hall.view !== 'singer' && inside(p) && (near || !(id === 'song' && !K.mood)), k = ease('tg' + id, vis ? 1 : 0, dt, 5) * e;
-      const tx = clamp(p.x, tw / 2 + 5, w - tw / 2 - 5), ty = clamp(p.y - (near ? 7 : 15), thh + 6, h - 8);
-      if (el) { const o = tagAt[id] || (tagAt[id] = {}), a = Math.round(tx * 2) / 2, b = Math.round(ty * 2) / 2, al = Math.round(k * (near && me && !mine ? 0.45 : 1) * 50) / 50; if (o.a !== a || o.b !== b) { o.a = a; o.b = b; el.style.transform = `translate(${a}px,${b}px) translate(-50%,-100%)`; } if (o.k !== al) { o.k = al; el.style.opacity = al; el.style.visibility = al < 0.05 ? 'hidden' : 'visible'; } }
-      if (k < 0.02) return;
-      if (near && inside(thing)) {
-        const x0 = tx, y0 = ty - thh - 3, x1 = thing.x, y1 = thing.y, qx = mix(x0, x1, 0.16), qy = mix(y0, y1, 0.86), a = ease('ln' + id, on, dt, 4) * k, g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c(rgb, 0.12 * a)); g.addColorStop(1, c(rgb, 0.95 * a)); x.strokeStyle = g; x.lineWidth = mine ? 2.2 : 1.4; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(qx, qy, x1, y1); x.stroke();
-        for (let j = 0; j < 3; j++) { const u = (t * 0.24 * (K.bpm || 90) / 90 + j / 3 + i * 0.13) % 1, v = 1 - u, px = v * v * x0 + 2 * v * u * qx + u * u * x1, py = v * v * y0 + 2 * v * u * qy + u * u * y1; glow(x, px, py, 9, rgb, 0.55 * a * Math.sin(u * PI)); disc(x, px, py, 1.9, c(INK, a * Math.sin(u * PI))); }
-      }
-      const marks = id === 'light' ? P.heads : id === 'sound' ? P.boxes : id === 'lcd' ? [P.top] : K.mood ? [P.song] : [], beat = (t * (K.bpm || 90) / 120 + i * 0.25) % 1, al = (near ? (me && !mine ? 0.15 : 0.8) : 0.9) * k;
-      for (const z of marks) if (inside(z)) { x.strokeStyle = c(rgb, 0.9 * al); x.lineWidth = 1.5; x.beginPath(); for (let j = 0; j < 4; j++) { const a = PI / 4 + j * PI / 2 + t * 0.35, r = 7.5; x.moveTo(z.x + Math.cos(a - 0.42) * r, z.y + Math.sin(a - 0.42) * r); x.arc(z.x, z.y, r, a - 0.42, a + 0.42); } x.stroke(); arc(x, z.x, z.y, 7.5 + beat * 13, 0, TAU, c(rgb, 0.5 * (1 - beat) * al), 1.2); }
+    const want = P.near ? w * 0.62 : w - 50, head = P.heads.length ? P.heads.reduce((a, b) => Math.abs(b.x - want) < Math.abs(a.x - want) ? b : a) : P.lcd, box = inside(P.boxes[1]) ? P.boxes[1] : P.boxes[0], to = [P.near ? K.mood ? P.song : P.boxes[0] : P.foot, P.top, head, box], near = P.near;
+    if (near !== wasNear) { wasNear = near; ROLE.forEach(([id]) => kept.set('tg' + id, 0)); }      /* names go out while the camera flies, and come back at the new place */
+    const all = ROLE.map(([id, rgb], i) => {
+      const el = (FX.tags || [])[i], home = P.crew[i], thing = to[i], mine = me === id, tw = el ? el.offsetWidth : 80, th = el ? el.offsetHeight : 34, p = near ? home : thing, vis = Hall.view !== 'singer' && inside(p) && (near || !(id === 'song' && !K.mood));
+      return { id, rgb, i, el, thing, mine, tw, th, vis, k: ease('tg' + id, vis ? 1 : 0, dt, vis ? 5 : 16) * e, x: clamp(p.x, tw / 2 + 5, w - tw / 2 - 5), y: clamp(p.y - (near ? 7 : 15), th + 6, h - 8) };
     });
+    const row = all.filter(q => q.vis);
+    if (near) {                                                       /* one row: push right, then back inside the picture */
+      row.sort((a, b) => a.x - b.x); row.forEach((q, i) => { if (i) q.x = Math.max(q.x, row[i - 1].x + (row[i - 1].tw + q.tw) / 2 + 6); }); let end = w - 5; for (let i = row.length - 1; i >= 0; i--) { row[i].x = Math.min(row[i].x, end - row[i].tw / 2); end = row[i].x - row[i].tw / 2 - 6; }
+    } else ['lcd', 'light', 'sound', 'song'].map(id => row.find(q => q.id === id)).filter(Boolean).forEach((q, i, l) => {      /* a name that would cover another one moves below it */
+      for (let go = 0; go < 4; go++) for (const z of l.slice(0, i)) if (Math.abs(q.x - z.x) < (q.tw + z.tw) / 2 + 6 && q.y - q.th < z.y + 5 && q.y > z.y - z.th - 5) q.y = z.y + q.th + 6;
+    });
+    for (const q of all) {
+      const { id, rgb, i, el, thing, mine, k, x: x2, y: y2 } = q;
+      if (el) { const o = tagAt[id] || (tagAt[id] = {}), a = Math.round(x2 * 2) / 2, b = Math.round(y2 * 2) / 2, al = Math.round(k * (near && me && !mine ? 0.45 : 1) * 50) / 50; if (q.vis && (o.a !== a || o.b !== b)) { o.a = a; o.b = b; el.style.transform = `translate(${a}px,${b}px) translate(-50%,-100%)`; } if (o.k !== al) { o.k = al; el.style.opacity = al; el.style.visibility = al < 0.05 ? 'hidden' : 'visible'; } }
+      if (k < 0.02) continue;
+      if (near && inside(thing)) {
+        const x0 = x2, y0 = y2 - q.th - 3, x1 = thing.x, y1 = thing.y, qx = mix(x0, x1, 0.16), qy = mix(y0, y1, 0.86), a = ease('ln' + id, me ? (mine ? 1 : 0.2) : 0.62, dt, 4) * k, g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c(rgb, 0.12 * a)); g.addColorStop(1, c(rgb, 0.95 * a)); x.strokeStyle = g; x.lineWidth = mine ? 2.2 : 1.4; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(qx, qy, x1, y1); x.stroke();
+        for (let j = 0; j < 2; j++) { const u = (t * 0.24 * (K.bpm || 90) / 90 + j / 2 + i * 0.13) % 1, v = 1 - u, px = v * v * x0 + 2 * v * u * qx + u * u * x1, py = v * v * y0 + 2 * v * u * qy + u * u * y1; glow(x, px, py, 9, rgb, 0.55 * a * Math.sin(u * PI)); disc(x, px, py, 1.9, c(INK, a * Math.sin(u * PI))); }
+      }
+      const marks = id === 'light' ? P.heads : id === 'sound' ? P.boxes : id === 'lcd' ? [P.top] : K.mood ? [P.song] : [], beat = (t * (K.bpm || 90) / 120 + i * 0.25) % 1, al = (near ? (me && !mine ? 0.15 : 0.7) : 0.9) * k, r = small ? 5.5 : 7.5;
+      for (const z of marks) if (inside(z)) { x.strokeStyle = c(rgb, 0.9 * al); x.lineWidth = small ? 1.2 : 1.5; x.beginPath(); for (let j = 0; j < 4; j++) { const a = PI / 4 + j * PI / 2 + t * 0.35; x.moveTo(z.x + Math.cos(a - 0.42) * r, z.y + Math.sin(a - 0.42) * r); x.arc(z.x, z.y, r, a - 0.42, a + 0.42); } x.stroke(); if (K.mood) arc(x, z.x, z.y, r + beat * 11, 0, TAU, c(rgb, 0.4 * (1 - beat) * al), 1.2); }
+    }
   }
   FX.tagNew = () => { for (const k in tagAt) delete tagAt[k]; };
   FX.stage = (x, w, h, t, dt) => {
