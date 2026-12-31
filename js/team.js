@@ -213,7 +213,7 @@
     A.$$('[data-pace]').forEach(el => { const q = s && tempoOf(s), tx = !q ? '' : el.dataset.pace === 'lcd' ? T(church() ? 'Change to the next words one line early.' : q.lcd) : T('Move: {}', moves(s)); if (el.textContent !== tx) el.textContent = tx; });
     A.$$('[data-brief]').forEach(el => { const k = el.dataset.brief, tx = s ? job(s, k) : st.id === 'talk' ? talkJob(t, k) : T(t[k][st.id] || ''); if (el.textContent !== tx) el.textContent = tx; });
     whole(list, t, st, z); after(list, z);
-    const g = A.$('#goal'); g.dataset.b = path() + ':goal'; if (g.dataset.k !== t.kind) { g.dataset.k = t.kind; g.placeholder = church() ? 'Theme or Bible verse of the day' : 'Main idea: start soft, finish big'; } send(); A.$('#teamAi').disabled = !can;
+    const g = A.$('#goal'); g.dataset.b = path() + ':goal'; if (g.dataset.k !== t.kind) { g.dataset.k = t.kind; g.placeholder = church() ? 'Theme or Bible verse' : 'Main idea: start soft, finish big'; } send(); A.$('#teamAi').disabled = !can;
     const d = new Date(day + 'T12:00'); A.$('#dayName').textContent = (day === A.today() ? T('Today') + (z === 'zh' ? '，' : ', ') : '') + d.toLocaleDateString(z === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   }
   /* the whole note in one table: steps down, people across */
