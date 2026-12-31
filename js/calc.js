@@ -26,7 +26,7 @@
   const MOODS = [
     { id: 'calm', name: 'Calm', db: 80, mics: 1, color: 'Blue', move: 'still', dim: 45, speed: 20, gobo: 'Open', pan: 150, tilt: 32,
       song: 'Start the track softly, when the singer nods.', lcd: 'One dark, still picture.', light: 'Fade in slowly. Keep the singer in the light.', sound: 'Voice on top, music soft under it.' },
-    { id: 'warm', name: 'Warm', db: 82, mics: 2, color: 'Yellow', move: 'sweep', dim: 60, speed: 20, gobo: 'Open', pan: 140, tilt: 36,
+    { id: 'warm', name: 'Warm', db: 82, mics: 2, color: 'Amber', move: 'sweep', dim: 60, speed: 20, gobo: 'Open', pan: 140, tilt: 36,
       song: 'Let the intro play. Show the singer when to come in.', lcd: 'Soft photos or a soft video.', light: 'Slow sweep over the stage. No fast changes.', sound: 'Bring the second voice up in the chorus.' },
     { id: 'happy', name: 'Happy', db: 86, mics: 2, color: 'Pink', move: 'circle', dim: 80, speed: 50, gobo: 'Dots', pan: 60, tilt: 42,
       song: 'Play it straight after the last song, with no gap.', lcd: 'Bright video from the first beat.', light: 'Start moving on the first beat. Over the crowd, above the eyes.', sound: 'Music up a little. Watch for howling when the singer walks.' },
@@ -187,7 +187,7 @@
   }
 
   /* ---------- moving heads ---------- */
-  const COLORS = { White: [255, 255, 255], Red: [255, 48, 48], Yellow: [255, 214, 50], Green: [52, 230, 104], Cyan: [50, 226, 255], Blue: [70, 110, 255], Purple: [172, 80, 255], Pink: [255, 90, 190] };
+  const COLORS = { White: [255, 255, 255], Red: [255, 48, 48], Amber: [255, 150, 40], Yellow: [255, 214, 50], Green: [52, 230, 104], Cyan: [50, 226, 255], Blue: [70, 110, 255], Purple: [172, 80, 255], Pink: [255, 90, 190] };
   const MOVES = { still: 'Still', sweep: 'Sweep', circle: 'Circle', eight: 'Figure 8', nod: 'Nod' };
   const GOBOS = ['Open', 'Dots', 'Star', 'Bars', 'Swirl'];
 

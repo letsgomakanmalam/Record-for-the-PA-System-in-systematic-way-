@@ -37,7 +37,7 @@
   el.addEventListener('click', finish); addEventListener('keydown', e => { if (!done && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); finish(); } });
   if (lcd) { el.classList.add('gone'); requestAnimationFrame(finish); } else requestAnimationFrame(tick);
   if (document.fonts && document.fonts.load) Promise.all(['500 20px Orbitron', '700 20px Orbitron', '300 20px Oxanium', '400 20px Oxanium', '500 20px Oxanium', '600 20px Oxanium'].map(f => document.fonts.load(f))).then(() => B.step('letters'), () => B.step('letters')); else B.step('letters');
-  B.engine = B.script('vendor/three-pack.min.js', 'code3d'); B.dna = B.file('models/dna.json', 'dna');
+  B.engine = B.script('vendor/three-pack.min.js', 'code3d'); B.dna = B.file('models/dna.json', 'dna'); B.hall = lcd ? Promise.resolve(null) : B.dna.then(() => B.file('models/hall.json', 'hall', 0, 0.8));
   setTimeout(() => { B.step('hall'); B.step('letters'); }, 4500);                 /* the hall may arrive later; the page does not wait for it */
   B.view = () => innerWidth > innerHeight ? [6.2, -0.36] : [8.5, -1.05];          /* how the big DNA lies across the screen */
   root.Boot = B;

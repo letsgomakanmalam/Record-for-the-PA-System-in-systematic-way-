@@ -1,3 +1,6 @@
 # Your files, records and PIN codes stay on the PC, never on GitHub
 data/
 __pycache__/
+# single pictures of the icons; icons.py makes them again
+blender/out/icons/
+*.blend1

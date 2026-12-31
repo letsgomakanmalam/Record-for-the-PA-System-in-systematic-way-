@@ -5,6 +5,10 @@
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
   const pad = n => String(n).padStart(2, '0'), ico = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`, clamp = Calc.clamp;
+  /* the glass icons made in Blender: a strip of 16 pictures, turned by the style sheet */
+  const ICON3 = { home: 'home', time: 'times', lcd: 'lcd', lights: 'light', sound: 'sound', song: 'song', report: 'report', ai: 'ai', setup: 'setup', pack: 'pack' };
+  const i3 = n => ICON3[n] ? `<em class="i3" style="background-image:url(img/${ICON3[n]}.webp)" aria-hidden="true"></em>` : '';
+  const load3 = () => Promise.all(Object.values(ICON3).map(n => new Promise((ok, no) => { const p = new Image(); p.onload = ok; p.onerror = no; p.src = `img/${n}.webp`; }))).then(() => document.body.classList.add('has-i3'), () => {});
   const rows = o => Object.entries(o || {}).filter(e => e[1]).map(([id, v]) => Object.assign({}, v, { id })).sort((a, b) => (a.n || 0) - (b.n || 0));
   const fmt = v => Number(Number(v).toFixed(1)), thousands = v => Math.round(v).toLocaleString('en-US');
   const mem = { get(k) { try { return localStorage.getItem('pa-' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('pa-' + k, v); } catch (e) { /* private window */ } } };
@@ -19,11 +23,12 @@
   const longDay = s => new Date(s + 'T12:00').toLocaleDateString(Lang.now === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   /* ---------- start settings. The hall and equipment numbers are examples until you type your own ---------- */
+  function newHead(n) { return { n, name: 'Head ' + n, on: false, pan: n % 2 ? 150 : -150, tilt: 32, dim: 40, strobe: 0, color: 'White', gobo: 'Open', move: 'still', speed: 40, size: 50 }; }
   const D = {
     'state/info': { name: NAME, event: '', place: '', who: '', notes: '', mode: 'talk' },
     'state/lcd': { src: 'ready', file: '', page: 1, play: false, cmd: 0, cmdk: '', vol: 80, black: false, text: '', untilAt: 0, say: '' },
     'state/room': { zones: { a: { n: 1, name: 'Front row', lamps: 8, lm: 2100, on: true }, b: { n: 2, name: 'Middle', lamps: 8, lm: 2100, on: true }, c: { n: 3, name: 'Middle back', lamps: 8, lm: 2100, on: true }, d: { n: 4, name: 'Back row', lamps: 8, lm: 2100, on: true } } },
-    'state/heads': { h1: { n: 1, name: 'Head 1', on: false, pan: 150, tilt: 32, dim: 40, strobe: 0, color: 'White', gobo: 'Open', move: 'still', speed: 40, size: 50 }, h2: { n: 2, name: 'Head 2', on: false, pan: -150, tilt: 32, dim: 40, strobe: 0, color: 'White', gobo: 'Open', move: 'still', speed: 40, size: 50 } },
+    'state/heads': Object.fromEntries([1, 2, 3, 4].map(n => ['h' + n, newHead(n)])),
     'state/audio': { master: { db: -20, mute: false }, ch: { m1: { n: 1, name: 'Mic 1', kind: 'mic', db: 0, mute: false, lo: 0, mid: 0, hi: 0 }, m2: { n: 2, name: 'Mic 2', kind: 'mic', db: 0, mute: true, lo: 0, mid: 0, hi: 0 }, m3: { n: 3, name: 'Mic 3', kind: 'mic', db: 0, mute: true, lo: 0, mid: 0, hi: 0 }, pc: { n: 9, name: 'PC sound', kind: 'line', db: 0, mute: false, lo: 0, mid: 0, hi: 0 } }, eq: Object.fromEntries(Spectrum.EQ.map(f => [f, 0])) },
     'state/calc': { act: 'talk', len: 12, wid: 9, uf: 0.6, mf: 0.8, luxT: 0, dbT: 0, bl: 10000, bd: 15, bm: 8, sens: 97, watts: 250, count: 2, first: 2, last: 12, noise: 50, circ: { type: 'notch', hz: 2500, r: 10000, db: 10, n: 2, ohm: 8, min: 4, w: 250, len: 20, mm: 1.5, how: 'parallel' } }
   };
@@ -179,7 +184,7 @@
     build('beamFields', 'x', () => field('state/calc:bl', 'Moving head', 'lm', 100, 200000, 100) + field('state/calc:bd', 'Beam angle', '°', 1, 90, 0.5) + field('state/calc:bm', 'Distance', 'm', 1, 60, 0.5));
     build('splFields', 'x', () => choice('state/calc:act', 'What is happening', Calc.MODES.slice(0, 5).map(m => [m.id, m.name])).replace(/f-state-calc-act/g, 'f-act2') + field('state/calc:count', 'Speakers', '', 1, 40) + field('state/calc:watts', 'Power of each', 'W', 1, 5000) + field('state/calc:sens', 'Sensitivity, 1 W 1 m', 'dB', 70, 120) + field('state/calc:first', 'First row', 'm', 1, 100, 0.5) + field('state/calc:last', 'Last row', 'm', 1, 200, 0.5) + choice('state/calc:noise', 'Room noise', [[40, 'Quiet, 40 dB'], [50, 'Some talking, 50 dB'], [60, 'People talking, 60 dB'], [70, 'Loud crowd, 70 dB']]) + field('state/calc:dbT', 'My own target, 0 = auto', 'dB', 0, 110));
     build('eq', 'x', () => Spectrum.EQ.map(f => `<label><output data-o="state/audio:eq.${f}" data-f="sign"></output><input type="range" min="-12" max="6" step="1" data-b="state/audio:eq.${f}" aria-label="EQ ${Spectrum.nice(f)}">${f >= 1000 ? f / 1000 + 'k' : f}</label>`).join(''));
-    build('headPick', V.heads.map(h => h.id).join() + pick, () => [['all', 'Both'], ...V.heads.map(h => [h.id, h.name])].map(([id, n]) => `<button type="button" data-pick="${id}" aria-pressed="${pick === id}">${esc(n)}</button>`).join(''));
+    if (document.activeElement !== $('#headMany')) $('#headMany').value = V.heads.length; build('headPick', V.heads.map(h => h.id).join() + pick, () => [['all', 'All'], ...V.heads.map(h => [h.id, h.name])].map(([id, n]) => `<button type="button" data-pick="${id}" aria-pressed="${pick === id}">${esc(n)}</button>`).join(''));
     build('headSet', 'x', () => `<div class="row"><button class="sw amber" type="button" role="switch" data-hsw="on" aria-label="Moving head"><i></i></button><span>On</span></div>` + [['dim', 'Bright', 0, 100, 'pct'], ['pan', 'Turn', -180, 180, 'deg'], ['tilt', 'Tilt', 0, 90, 'deg'], ['strobe', 'Flash', 0, 100, 'pct']].map(([k, n, a, b, f]) => `<label class="sl"><span>${n}</span><input type="range" min="${a}" max="${b}" data-h="${k}" aria-label="${n}"><output data-ho="${k}" data-f="${f}"></output></label>`).join('')
       + '<p class="note">Fast flashing can trigger seizures. Keep it short, and warn people first.</p>' + `<div class="sws" role="group" aria-label="Colour">${Object.entries(Calc.COLORS).map(([n, rgb]) => `<button class="dot" type="button" data-hc="${n}" aria-label="${n}" title="${n}" style="--c:rgb(${rgb})"><i></i></button>`).join('')}</div><div class="grid2"><label>Movement<select data-h="move" aria-label="Movement">${Object.entries(Calc.MOVES).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label><label>Pattern<select data-h="gobo" aria-label="Pattern">${Calc.GOBOS.map(g => `<option>${g}</option>`).join('')}</select></label></div>` + [['speed', 'Speed'], ['size', 'Size']].map(([k, n]) => `<label class="sl"><span>${n}</span><input type="range" min="0" max="100" data-h="${k}" aria-label="${n}"><output data-ho="${k}" data-f="pct"></output></label>`).join(''));
     if ($('#pFile').dataset.sig !== F.map(f => f.id).join()) { const s = $('#pFile'), v = s.value; s.dataset.sig = F.map(f => f.id).join(); s.innerHTML = '<option value="">Leave as it is</option>' + F.filter(canShow).map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join(''); s.value = v; }
@@ -300,7 +305,7 @@
     const r = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home', was = route; if (r === was) return; route = r; const page = PAGES[r];
     document.body.dataset.page = page; screen(r === 'screen'); if (r === 'screen') return;
     $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + page)); $$('[data-tab]').forEach(t => t.classList.toggle('on', t.dataset.tab === r)); $$('.tabs a').forEach(a => a.setAttribute('aria-selected', a.hash === '#' + r));
-    $$('#nav a').forEach(a => { if (a.hash === '#' + page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); slide(); if (was && PAGES[was] !== page) scrollTo(0, 0); if (page === 'connect') connectUI(); if (page === 'ai') greet(); if (was && FX.motion) FX.decode($$('#v-' + page + ' h2')); soon(); place();
+    $$('#nav a').forEach(a => { if (a.hash === '#' + page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); slide(); if (was && PAGES[was] !== page) scrollTo(0, 0); eyeAt(page); if (page === 'connect') connectUI(); if (page === 'ai') greet(); if (was && FX.motion) FX.decode($$('#v-' + page + ' h2')); soon(); place();
   }
   /* the DNA lies over the steps, so each stretch has the colour of the song under it */
   function place() { const bar = $('#dnaSlot').getBoundingClientRect(), st = $('#steps').getBoundingClientRect(); if (bar.width) Dna.span(st.width ? (st.left - bar.left) / bar.width : 0, st.width ? (st.right - bar.left) / bar.width : 1); }
@@ -387,7 +392,9 @@
   let refusedAt = 0;
   function refuse() { if (Date.now() - refusedAt > 4000) { refusedAt = Date.now(); toast('You can look, but not change things here. Ask the owner to let you edit.', true); } }
   const heads = d => { set('state/heads', Object.fromEntries(V.heads.filter(h => pick === 'all' || h.id === pick).map(h => [h.id, d]))); touched(); };
+  function howMany(n) { const now = V.heads.length, like = V.heads[0] || {}, d = {}; for (let i = 1; i <= 6; i++) { if (i > n) { if (V.heads.some(h => h.id === 'h' + i)) d['h' + i] = null; } else if (!V.heads.some(h => h.id === 'h' + i)) d['h' + i] = Object.assign(newHead(i), { on: !!like.on, dim: like.dim || 40, color: like.color || 'White', move: like.move || 'still' }); } if (n === now) return; if (pick !== 'all' && Number(pick.slice(1)) > n) pick = 'all'; set('state/heads', d); log(`${n} moving heads`); }
   const DO = {
+    split() { Team.split(); }, speed() { Team.speed(); },
     roomOn() { set('state/room', { zones: Object.fromEntries(V.zones.map(z => [z.id, { on: true }])) }); touched(); log('All room lights on'); }, roomOff() { set('state/room', { zones: Object.fromEntries(V.zones.map(z => [z.id, { on: false }])) }); touched(); log('All room lights off'); },
     setLux() { const c = get('state/calc'), p = Calc.pickZones(V.zones, c.len * c.wid, c.uf, c.mf, V.want.lux, Calc.mode(c.act).front); set('state/room', { zones: Object.fromEntries(V.zones.map((z, i) => [z.id, { on: p.on[i] }])) }); touched(); log(`Room lights set for ${V.want.lux} lux`); },
     setBeam() { heads({ on: true, dim: clamp(Math.round(Math.max(500, V.lux * 3) / V.beam.lux * 100), 1, 100) }); log('Moving head brightness set by formula'); },
@@ -433,12 +440,13 @@
     if (d.b && el.type === 'range') log(`${el.getAttribute('aria-label') || 'Volume'} ${SHOW[d.b.includes('eq.') || /\.(lo|mid|hi)$/.test(d.b) ? 'sign' : d.b.includes('vol') ? 'pct' : 'db'](Number(el.value))}`, d.b);
     if (d.h && el.tagName === 'SELECT') { heads({ [d.h]: el.value }); log(`Moving head ${el.options[el.selectedIndex].text.toLowerCase()}`); }
     if (d.g) { const ks = d.g.split('.'), last = ks.pop(), o = ks.reduce((q, k) => q[k], gear); o[last] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value.trim(); try { gear = await Store.call('POST', 'api/config', gear); } catch (x) { toast(x.message, true); } if (el.tagName === 'SELECT') drawGear(); }
+    if (el.id === 'headMany') { if (!Store.canWrite) { refuse(); return soon(); } howMany(Number(el.value)); }
     if (el.id === 'pick') { const l = [...el.files]; el.value = ''; send(l); } if (el.id === 'specFile' && el.files[0]) { const f = el.files[0]; el.value = ''; Spectrum.open(f); } if (el.id === 'specHear') Spectrum.hear(el.checked); if (el.id === 'planDay' && el.value) { planDay = el.value; Team.open(planDay); soon(); }
     if (d.mood) { const s = Team.song(d.mood); if (s) Team.remood(s, el.value); }
   });
   document.addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key;
-    if (PAGES[route] === 'home') { if (k === 'ArrowRight' ? Team.nudge(1) : k === 'ArrowLeft' ? Team.nudge(-1) : false) e.preventDefault(); }
+    if (PAGES[route] === 'home' && /^[0-9]$/.test(k)) return Team.level3(Number(k)); if (PAGES[route] === 'home') { if (k === 'ArrowRight' ? Team.nudge(1) : k === 'ArrowLeft' ? Team.nudge(-1) : false) e.preventDefault(); }
     else if (route === 'screen' || route === 'lcd') { if (k === 'ArrowRight' || k === 'PageDown') { if (turn(1)) e.preventDefault(); } else if (k === 'ArrowLeft' || k === 'PageUp') { if (turn(-1)) e.preventDefault(); } else if (k === 'b' || k === 'B' || k === '.') RINGS.lcd(); }
   });
   function wire() {
@@ -454,7 +462,7 @@
     on('addMic', 'click', () => { let i = 1; while (get('state/audio').ch['m' + i]) i++; set('state/audio', { ch: { ['m' + i]: { n: Math.max(...V.chans.filter(k => k.n < 9).map(k => k.n), 0) + 0.1, name: 'Mic ' + i, kind: 'mic', db: 0, mute: true, lo: 0, mid: 0, hi: 0 } } }); });
     on('copyRep', 'click', () => copy(asText(sections(), today())));
     const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied. Paste it in any chat.'); } catch (e) { const a = document.createElement('textarea'); a.value = t; a.rows = 8; a.readOnly = true; $(PAGES[route] === 'home' ? '.give' : '#friendQr').append(a); a.select(); toast('Copy the marked text.'); } };
-    Team.init({ $, $$, esc, ico, get, set, peek, poke, log, toast, build, fresh, files, fileOf, canShow, lcd, showFile, today, longDay, mem, refuse, soon, copy, askAi, V: () => V }); Team.ready = true;
+    Team.init({ $, $$, esc, ico, i3, get, set, peek, poke, log, toast, build, fresh, files, fileOf, canShow, lcd, showFile, today, longDay, mem, refuse, soon, copy, askAi, V: () => V }); Team.ready = true;
     on('saveHtml', 'click', () => save(`PA-report-${today()}.html`, asHtml(sections(), today()))); on('saveCsv', 'click', () => save(`PA-report-${today()}.csv`, asCsv(sections())));
     on('keep', 'click', () => { set('records/' + Store.uid(), { day: today(), t: Date.now(), title: get('state/info').event || modeName(get('state/info').mode) || 'Record', sections: sections() }); log('Record kept'); toast('Kept with today\'s date.'); });
     on('motion', 'click', () => motion(!FX.motion, true)); on('lang', 'click', () => { Lang.set(Lang.now === 'zh' ? 'en' : 'zh'); for (const k in shape) delete shape[k]; $$('[data-h]').forEach(el => { if (el.classList.contains('answer')) delete el.dataset.h; }); soon(); slide(); });
@@ -466,21 +474,27 @@
     const sp = $('#spec'); sp.addEventListener('pointermove', e => { const b = sp.getBoundingClientRect(); FX.hover({ x: e.clientX - b.left }); }); sp.addEventListener('pointerleave', () => FX.hover(null));
     addEventListener('hashchange', go); addEventListener('resize', () => { slide(); place(); });
   }
-  function motion(on, chosen) { FX.motion = on; document.body.classList.toggle('calm', !on); document.body.classList.toggle('move', !!on && !!chosen); $('#motion').setAttribute('aria-pressed', on); $('#motion').textContent = on ? 'Motion on' : 'Motion off'; if (window.Dna) Dna.touch(); if (chosen) mem.set('motion', on ? 'on' : 'off'); FX.touch(); }
+  const lcdOnly = () => location.hash === '#screen';
+  function eyeAt(page) {                          /* one 3D picture; it moves to the page that needs it */
+    if (!window.Hall || !Hall.ok) return; $('#seeBox').hidden = false;
+    if (page === 'home') Hall.mount($('#eye'), Team.ready ? Team.view : 'desk', false); else if (page === 'lights') { Hall.split = 0; Hall.mount($('#eye2'), 'seat', true); } else Hall.mount(null);
+  }
+  function motion(on, chosen) { FX.motion = on; document.body.classList.toggle('calm', !on); document.body.classList.toggle('move', !!on && !!chosen); $('#motion').setAttribute('aria-pressed', on); $('#motion').textContent = on ? 'Motion on' : 'Motion off'; if (window.Dna) Dna.touch(); if (window.Hall) Hall.touch(); if (chosen) mem.set('motion', on ? 'on' : 'off'); FX.touch(); }
 
   /* ---------- begin ---------- */
   window.App = { loud, act };
   async function start(back) {
     back = back || {}; const m = mem.get('motion'); motion(m ? m === 'on' : !matchMedia('(prefers-reduced-motion:reduce)').matches, !!m); Boot.step('page', 0.5);
-    $('#nav').insertAdjacentHTML('beforeend', [['home', 'Tonight', 'home'], ['times', 'Times', 'time'], ['lcd', 'LCD', 'lcd'], ['lights', 'Lights', 'lights'], ['sound', 'Sound', 'sound'], ['report', 'Report', 'report'], ['ai', 'AI', 'ai']].map(([id, n, i]) => `<a href="#${id}">${ico(i)}<span>${n}</span></a>`).join(''));
+    $('#nav').insertAdjacentHTML('beforeend', [['home', 'Tonight', 'home'], ['times', 'Times', 'time'], ['lcd', 'LCD', 'lcd'], ['lights', 'Lights', 'lights'], ['sound', 'Sound', 'sound'], ['report', 'Report', 'report'], ['ai', 'AI', 'ai']].map(([id, n, i]) => `<a href="#${id}">${i3(i)}${ico(i)}<span>${n}</span></a>`).join(''));
     $('#pMode').innerHTML = '<option value="">Leave as it is</option>' + Calc.MODES.map(k => `<option value="${k.id}">${k.name}</option>`).join(''); $('#specDemos').innerHTML = Object.entries(Spectrum.EXAMPLES).map(([id, n]) => `<button class="btn" type="button" data-demo="${id}">${n}</button>`).join('');
     $('#asks').innerHTML = ['My mic is howling', 'How loud should I set it?', 'What is wrong with the sound?', 'Good lights for a slow song', 'How do I show slides?'].map(q => `<button class="btn" type="button" data-ask="${q}">${q}</button>`).join(''); $('#planDay').value = planDay; $$('input[type=range]').forEach(fill);
     model(); wire();
     FX.add($('#logo'), FX.logo); FX.add($('#stage'), FX.stage); FX.add($('#ribbon'), FX.ribbon); $$('.lcdcv').forEach(cv => FX.add(cv, (x, w, h, t) => Lcd.paint(x, w, h, t, true))); $$('.radar').forEach(cv => FX.add(cv, FX.radar)); $$('.fan').forEach(cv => FX.add(cv, FX.fan)); $$('.plancv').forEach(cv => FX.add(cv, FX.plan)); FX.add($('#gauge'), FX.gauge); FX.add($('#beam'), FX.beam); FX.add($('#spec'), FX.spec); FX.add($('#orb'), FX.orb); FX.add($('#link1'), FX.link([['Phone', 'phone'], ['System', 'pc'], ['LCD', 'lcd']])); FX.add($('#screenCv'), (x, w, h, t) => Lcd.paint(x, w, h, t, false));
     Lcd.onChange = soon; Spectrum.onChange(soon); Store.on(ch => { if (ch.includes('refused')) refuse(); soon(); });
     if (back.hash) location.hash = back.hash; for (const k in back.typed || {}) if ($('#' + k)) $('#' + k).value = back.typed[k]; (back.chat || []).forEach(c => { chat.push(c); bubble(c); });
-    go(); let day = today(); Boot.step('page');
-    Promise.all([Boot.engine, Boot.dna]).then(([ok, bytes]) => { const big = !Boot.open; if (big) { [Dna.see, Dna.tilt] = Boot.view(); Dna.build = 0; } return Dna.start($(big ? '#bootDna' : '#dnaSlot'), ok ? bytes : null); }).then(() => { Boot.step('dna'); place(); if (Boot.open && !$('#dnaSlot canvas')) { Dna.build = 1; Dna.mount($('#dnaSlot')); } }); Boot.onOpen(() => { slide(); place(); if (FX.motion) FX.decode([$('#sysName'), ...$$('.view.on h2')]); });
+    load3(); go(); let day = today(); Boot.step('page');
+    Promise.all([Boot.engine, Boot.dna]).then(([ok, bytes]) => { const big = !Boot.open; if (big) { [Dna.see, Dna.tilt] = Boot.view(); Dna.build = 0; } return Dna.start($(big ? '#bootDna' : '#dnaSlot'), ok ? bytes : null); }).then(() => { Boot.step('dna'); place(); if (Boot.open && !$('#dnaSlot canvas')) { Dna.build = 1; Dna.mount($('#dnaSlot')); } }); Boot.engine.then(ok => ok && !lcdOnly() ? Boot.hall : null).then(b => b && window.Hall ? Hall.start(b) : false).then(ok => { Boot.step('hall'); if (!ok) return; document.body.classList.add('has3d'); Hall.onLost = () => { $('#seeBox').hidden = true; soon(); }; eyeAt(PAGES[route]); soon(); });
+    Boot.onOpen(() => { slide(); place(); if (FX.motion) FX.decode([$('#sysName'), ...$$('.view.on h2')]); });
     setInterval(() => { const d = new Date(); $('#clock').innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<span>:${pad(d.getSeconds())}</span>`; if (V && !document.hidden) { if (today() !== day) { if (planDay === day) { planDay = today(); $('#planDay').value = planDay; Team.open(planDay); } day = today(); Store.watch('log/' + day); soon(); } if (d.getSeconds() === 0) soon(); else tickPlan(); } }, 1000);
     await Store.start({ docs: ['state/info', 'state/lcd', 'state/room', 'state/heads', 'state/audio', 'state/calc', 'state/check', 'log/' + today(), 'team/' + today()], lists: ['plan', 'files', 'records', 'songs'], defaults: D }); Boot.step('notes'); $('.byhand').hidden = Store.mode === 'pc';
     $('#pick').disabled = !Store.canUpload; $('#dropHint').textContent = !Store.canUpload ? 'Only people who can edit this page may send files' : Store.mode === 'claude' ? 'PDF, pictures, MP4. Save PowerPoint as PDF first' : 'PowerPoint, PDF, pictures, video';

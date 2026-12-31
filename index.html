@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PA Team Notes</title>
+<link rel="icon" type="image/png" href="img/logo.png">
 <meta name="claude:search" content="A shared note for the PA team at an event: who does what tonight for the songs, LCD, lights and sound. Each of the 4 to 6 songs has a job for every person, a 3D picture of how the hall should look, ready ticks and a countdown. It also works out lux, loudness and filter parts, shows a live frequency spectrum that names sound problems, takes files for the LCD, keeps a report and has an AI helper. Dark teal sci-fi HUD look with a moving 3D DNA at the top.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -86,9 +87,15 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
   <div class="who" style="--i:1"><span>I am</span><span class="seg" id="iam" role="group" aria-label="My position"></span><output id="songState"></output></div>
   <div class="deck">
     <div class="p hub" style="--i:1">
-      <canvas id="stage" role="img" aria-label="Picture of how the hall should look in this step"></canvas>
+      <div class="eye" id="eye"><canvas id="stage" role="img" aria-label="Picture of how the hall should look in this step"></canvas><div class="tags" id="tags"></div></div>
+      <div class="seg views" id="views3d" role="group" aria-label="Where you look from" hidden></div>
       <div class="hubcap"><span id="hubTop"></span><b id="hubMain"></b><span id="hubLine"></span></div>
       <div class="row hubkeys" id="hubKeys"></div>
+      <details class="lev" id="lev" hidden><summary><span>Picture level</span> <b id="levNow">9</b></summary>
+        <div class="levs" id="levs" role="group" aria-label="Picture level"></div>
+        <p class="note" id="levSay"></p>
+        <div class="row"><button class="btn" type="button" data-do="split" id="splitBtn" aria-pressed="false">Compare 0 and 9</button><button class="btn" type="button" data-do="speed" id="speedBtn">Measure the speed</button></div>
+      </details>
     </div>
     <div class="cards" id="cards"></div>
     <form id="songForm" class="p newsong" style="--i:2" hidden>
@@ -133,6 +140,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
 <!-- ============ lights ============ -->
 <section class="view two" id="v-lights" aria-label="Lights">
   <p class="note wide byhand">This page helps you decide. Switch the real lights by hand, or on your light desk.</p>
+  <div class="p wide seebox" id="seeBox" style="--i:0" hidden><h2>How the hall looks with these lights</h2><div class="eye" id="eye2"></div></div>
   <div class="p" style="--i:0"><h2>Room lights <span class="acts"><button class="txt" type="button" data-do="roomOn">All on</button><button class="txt" type="button" data-do="roomOff">All off</button></span></h2>
     <canvas class="plancv tall" id="plan2" role="img" aria-label="Room lights seen from above. Tap a row to switch it."></canvas>
     <div id="zones" class="zones"></div>
@@ -144,7 +152,8 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
     <div class="fields" id="luxFields"></div>
     <p class="sum" id="luxSum"></p>
   </div>
-  <div class="p" style="--i:2"><h2>Moving head <span class="seg" id="headPick" role="group" aria-label="Which head"></span></h2>
+  <div class="p" style="--i:2"><h2>Moving heads <span class="acts"><label class="many">How many?<select id="headMany" aria-label="How many moving heads"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></span></h2>
+    <div class="seg heads" id="headPick" role="group" aria-label="Which head"></div>
     <div class="aim"><canvas class="radar" id="radar2" role="img" aria-label="Drag to aim the moving heads"></canvas><div><div id="headSet"></div><div id="lookBox"></div></div></div>
   </div>
   <div class="p" style="--i:3"><h2>Beam: how strong is the spot?</h2>
@@ -256,6 +265,7 @@ html{background:#030f15}#boot{position:fixed;inset:0;z-index:90;display:grid;gri
 <script src="js/lang.js"></script>
 <script src="js/calc.js"></script>
 <script src="js/dna.js"></script>
+<script src="js/hall.js"></script>
 <script src="js/spectrum.js"></script>
 <script src="js/store.js"></script>
 <script src="js/circuit.js"></script>

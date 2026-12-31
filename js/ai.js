@@ -21,7 +21,7 @@ DO: {"do":"lcd","show":"text","text":"Welcome"}   (or "show":"black", "clock", "
 DO: {"do":"plan","items":[{"time":"20:00","what":"Opening speech","mode":"talk"}]}
 DO: {"do":"songs","list":[{"title":"Song name","by":"Singer","len":"4:00","tempo":"slow|mid|fast","mood":"calm|warm|happy|power|finale"}]}   (today's list holds 4 to 6 songs)
 DO: {"do":"team","notes":[{"song":1,"play":"...","lcd":"...","light":"...","sound":"...","color":"Blue","move":"sweep","dim":60}]}   (one entry for every song in one line of JSON, each note under 15 words)
-Colours: White, Red, Yellow, Green, Cyan, Blue, Purple, Pink. Movements: still, sweep, circle, eight, nod.
+Colours: White, Red, Amber, Yellow, Green, Cyan, Blue, Purple, Pink. Movements: still, sweep, circle, eight, nod.
 "play" is the job of the person who plays the songs. When they ask for jobs or a strategy, make the four jobs fit the song, its speed and each other.
 Never write about DO lines in your answer.`;
 

@@ -166,6 +166,31 @@ class Part:
             return self
         return self._add(bm, material, at)
 
+    def cut(self, cutters):
+        """Takes real holes out of what is built so far. cutters = [(Part, ...)] whose own material lines the hole."""
+        me = bpy.data.meshes.new('body')
+        self.bm.to_mesh(me)
+        for m in self.mats:
+            me.materials.append(m)
+        body = bpy.data.objects.new('body', me)
+        bpy.context.scene.collection.objects.link(body)
+        made = [body]
+        for c in cutters:
+            o = c.done(smooth=0)
+            made.append(o)
+            b = body.modifiers.new('hole', 'BOOLEAN')
+            b.operation, b.object, b.solver = 'DIFFERENCE', o, 'EXACT'
+            b.material_mode, b.use_self = 'TRANSFER', True
+        out = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        self.mats = [m for m in out.materials]
+        self.bm.free()
+        self.bm = bmesh.new()
+        self.bm.from_mesh(out)
+        bpy.data.meshes.remove(out)
+        for o in made:
+            bpy.data.objects.remove(o)
+        return self
+
     def grid(self, origin, u, v, nu, nv, material, shape=None):
         """A sheet from origin along u and v. `shape(s, t)` moves each point (used for curtains and floors)."""
         o, u, v = Vector(origin), Vector(u), Vector(v)
@@ -174,6 +199,16 @@ class Part:
         for i in range(nu):
             for j in range(nv):
                 bm.faces.new((q[i][j], q[i + 1][j], q[i + 1][j + 1], q[i][j + 1]))
+        return self._add(bm, material)
+
+    def sheet(self, rows, material, flip=False):
+        """A sheet through given points: rows[i][j]."""
+        bm = bmesh.new()
+        q = [[bm.verts.new(p) for p in r] for r in rows]
+        for i in range(len(q) - 1):
+            for j in range(len(q[0]) - 1):
+                f = (q[i][j], q[i + 1][j], q[i + 1][j + 1], q[i][j + 1])
+                bm.faces.new(f[::-1] if flip else f)
         return self._add(bm, material)
 
     def done(self, parent=None, loc=(0, 0, 0), smooth=32, weighted=True):
@@ -247,12 +282,49 @@ def export(path, obs, fbx=None, **more):
                                  apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', bake_anim=False, mesh_smooth_type='OFF')
 
 
-def export_json(path, obs, unit=10000, light=()):
+def _less(v, step):
+    """Each number as the change from the one `step` places before: shorter numbers, smaller file."""
+    return [v[i] - (v[i - step] if i >= step else 0) for i in range(len(v))]
+
+
+def _small(part):
+    """The same part in fewer letters: changes instead of values, one number for each direction, counted runs of materials."""
+    n, m, i = part['n'], part.get('m'), part['i']
+    dirs = []
+    for k in range(0, len(n), 3):                                   # a direction folded flat onto a square of 100 by 100
+        x, y, z = n[k:k + 3]
+        s = (abs(x) + abs(y) + abs(z)) or 1
+        x, y, z = x / s, y / s, z / s
+        if z < 0:
+            x, y = (1 - abs(y)) * (1 if x >= 0 else -1), (1 - abs(x)) * (1 if y >= 0 else -1)
+        dirs.append(round((x + 1) * 49.5) * 100 + round((y + 1) * 49.5))
+    out = {'mats': part['mats'], 'p': _less(part['p'], 3), 'n': dirs, 'i': []}
+    top = 0
+    for v in i:                                                     # 0 means a new point, 1 the newest one, and so on
+        out['i'].append(top - v)
+        top = max(top, v + 1)
+    if m:
+        runs = []
+        for v in m:
+            if runs and runs[-2] == v:
+                runs[-1] += 1
+            else:
+                runs += [v, 1]
+        out['m'] = runs
+    if 'l' in part:
+        out['l'] = _less(part['l'], 6)
+    return out
+
+
+def export_json(path, obs, unit=10000, light=(), small=False):
     """The same shapes as plain numbers, for the web page. Positions are whole numbers of 1/unit metre, y is up.
     `light` = names of colour layers with baked light, saved as 0 to 255."""
     import json
     dg = bpy.context.evaluated_depsgraph_get()
-    out = {'unit': unit, 'parts': {}}
+    out = {'unit': unit, 'small': int(small), 'mats': {}, 'parts': {}}
+    for m in bpy.data.materials:                                    # colour, roughness, metal, own light
+        b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs
+        out['mats'][m.name] = [round(v, 3) for v in list(b['Base Color'].default_value)[:3] + [b['Roughness'].default_value, b['Metallic'].default_value, b['Emission Strength'].default_value]]
     for o in obs:
         ev = o.evaluated_get(dg)
         me = ev.to_mesh()
@@ -277,7 +349,7 @@ def export_json(path, obs, unit=10000, light=()):
             part['m'] = m
         if layers:
             part['l'] = l
-        out['parts'][o.name] = part
+        out['parts'][o.name] = _small(part) if small else part
         ev.to_mesh_clear()
     with open(path, 'w') as f:
         json.dump(out, f, separators=(',', ':'))

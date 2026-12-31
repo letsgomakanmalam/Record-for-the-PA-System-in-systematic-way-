@@ -72,6 +72,24 @@ class Store:
         with self.lock:
             return self.docs.get(path) or {}
 
+    def hall(self):
+        """Tonight's songs and their lights as one short list. The Unity hall reads this."""
+        day = time.strftime('%Y-%m-%d')
+        with self.lock:
+            docs = json.loads(json.dumps(self.docs))
+        team = docs.get('team/' + day) or {}
+        found = sorted(((k[6:], v) for k, v in docs.items() if k.startswith('songs/') and v and v.get('day') == day), key=lambda e: (e[1].get('n') or 0, e[1].get('t') or 0))
+        bpm = {'slow': 70, 'mid': 100, 'fast': 130}
+        songs = []
+        for _, s in found:
+            light, sound = s.get('light') or {}, s.get('sound') or {}
+            songs.append({'title': str(s.get('title', '')), 'singer': str(s.get('by', '')), 'mood': str(s.get('mood', 'calm')), 'color': str(light.get('color', 'White')),
+                          'rgb': [round(v / 255, 3) for v in COLORS.get(light.get('color'), COLORS['White'])], 'move': str(light.get('move', 'still')), 'gobo': str(light.get('gobo') or 'Open'),
+                          'dim': float(light.get('dim') or 0), 'speed': float(light.get('speed') or 0), 'bpm': bpm.get(s.get('tempo'), 100), 'mics': int(sound.get('mics') or 0)})
+        heads = [h for h in (docs.get('state/heads') or {}).values() if h]
+        return {'now': next((i for i, (k, _) in enumerate(found) if k == team.get('now')), -1), 'heads': len(heads) if len(heads) > 2 else 4, 'songs': songs,
+                'people': [str((team.get(p) or {}).get('who', '')) for p in ('song', 'lcd', 'light', 'sound')]}
+
     def write(self, op, path, data=None):
         with self.lock:
             if op == 'delete':
@@ -113,7 +131,7 @@ CONFIG = {
         'out': 'off', 'ip': '255.255.255.255', 'universe': 0, 'port': 'COM3',
         'heads': {
             'h1': {'start': 1, 'map': HEAD_MAP, 'flipPan': False, 'flipTilt': False},
-            'h2': {'start': 17, 'map': HEAD_MAP, 'flipPan': False, 'flipTilt': False},
+            **{f'h{n}': {'start': 1 + 16 * (n - 1), 'map': HEAD_MAP, 'flipPan': False, 'flipTilt': False} for n in range(2, 7)},
         },
         'open': 255, 'strobeFrom': 16, 'strobeTo': 240,
         'wheel': {'White': 0, 'Red': 10, 'Yellow': 20, 'Green': 30, 'Cyan': 40, 'Blue': 50, 'Purple': 60, 'Pink': 70},
@@ -123,7 +141,7 @@ CONFIG = {
     'mixer': {'kind': 'off', 'ip': '', 'map': {'m1': 1, 'm2': 2, 'm3': 3, 'pc': 5}},
     'ai': {'use': 'auto', 'model': ''},
 }
-COLORS = {'White': (255, 255, 255), 'Red': (255, 48, 48), 'Yellow': (255, 214, 50), 'Green': (52, 230, 104),
+COLORS = {'White': (255, 255, 255), 'Red': (255, 48, 48), 'Amber': (255, 150, 40), 'Yellow': (255, 214, 50), 'Green': (52, 230, 104),
           'Cyan': (50, 226, 255), 'Blue': (70, 110, 255), 'Purple': (172, 80, 255), 'Pink': (255, 90, 190)}
 
 
@@ -626,6 +644,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(self.hello(role))
         if path == '/api/events':
             return self.events()
+        if path == '/api/hall':
+            return self.json(self.server.store.hall())
         if path == '/api/config':
             return self.json(self.server.gear.config) if self.is_local() else self.send(403, 'Only on the PC itself.')
         if path == '/api/ai':

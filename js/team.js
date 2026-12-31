@@ -56,6 +56,28 @@
     const L = level(s); return `${list2([T(p.mics > 1 ? '{} mics' : '{} mic', p.mics), T('master {} dB, about {} dB at the last row.', L.fader, Math.round(L.back))])}${note}`;
   }
 
+  /* the same in two or three words, for the names in the picture */
+  function brief(st, id) {
+    const t = team(), s = st.song || (st.empty ? Object.assign({ len: '', mood, tempo }, fresh(mood, tempo)) : null); if (!s) return t[id].who || T(t[id][st.id + 'Ok'] ? 'Ready' : 'Not ready yet');
+    if (id === 'song') return list2([T(tempoOf(s).name), s.len]); if (id === 'lcd') { const f = s.lcd.file && A.fileOf(s.lcd.file); return f ? f.name : T('Song name'); }
+    if (id === 'light') return list2([T(s.light.color), s.light.dim + '%']); return list2([T(s.sound.mics > 1 ? '{} mics' : '{} mic', s.sound.mics), s.sound.db + ' dB']);
+  }
+  let view = '';                                  /* '' = with the team, or behind the chosen person */
+  const VIEW = [['', ''], ['seat', 'Seat'], ['stage', 'Stage'], ['side', 'Side'], ['singer', 'Singer']];
+  function eye(st, z) {                           /* the 3D picture: where we stand, who is who, how fine it is */
+    const on = !!(root.Hall && Hall.ok), { esc, ico, build } = A; A.$('#views3d').hidden = A.$('#lev').hidden = !on; if (!on) { A.$('#tags').innerHTML = ''; FX.tags = null; return; }
+    if (Hall.place === 'eye') Hall.go(view || me || 'desk'); const t = team(), near = !view;
+    build('views3d', view + me + z, () => VIEW.map(([k, n]) => `<button type="button" data-view="${k}" aria-pressed="${k === view}">${T(k ? n : me ? 'My place' : 'Our desk')}</button>`).join(''));
+    if (build('tags', JSON.stringify([POSTS.map((p, i) => [t[p.id].who, st.ok[i], brief(st, p.id)]), near, me, z]), () => POSTS.map((p, i) => `<button type="button" class="tag ${p.id}${me === p.id ? ' mine' : ''}${st.ok[i] ? ' ok' : ''}" data-iam="${me === p.id ? '' : p.id}"><b>${T(p.name)}${st.ok[i] ? ico('check') : ''}</b><span translate="no">${esc(near && t[p.id].who ? t[p.id].who : brief(st, p.id))}</span></button>`).join(''))) { FX.tags = A.$$('.tag'); A.$('#tags').classList.toggle('far', !near); FX.tagNew(); }
+    build('levs', Hall.level + z, () => Hall.LEVELS.map((n, i) => `<button type="button" data-level="${i}" aria-pressed="${i === Hall.level}" class="${i <= Hall.level ? 'in' : ''}" title="${T(n)}">${i}</button>`).join(''));
+    if (!speeds.length || A.$('#levNow').textContent !== String(Hall.level)) A.$('#levNow').textContent = Hall.level; const say = colon(Hall.level, T(Hall.LEVELS[Hall.level])) + dot() + (speeds.length || !matchMedia('(hover:hover)').matches ? '' : gap() + T('Keys 0 to 9 change it too.')); if (A.$('#levSay').textContent !== say) A.$('#levSay').textContent = say; A.$('#splitBtn').setAttribute('aria-pressed', !!Hall.split);
+  }
+  let speeds = [];
+  async function speed() {                        /* pictures a second at every level, on this phone or PC */
+    const b = A.$('#speedBtn'), show = l => { speeds = l; A.$$('#levs [data-level]').forEach((el, i) => { const r = l.find(k => k.level === i); el.innerHTML = r ? `${i}<small>${r.fps}</small>` : String(i); el.classList.toggle('slow', !!r && r.fps < 28); }); };
+    if (b.disabled) return; b.disabled = true; b.textContent = T('Measuring'); const got = await Hall.measure(show); b.disabled = false; b.textContent = T('Measure the speed'); if (got && got.length === 10) { show(got); A.$('#levSay').textContent = T('The small numbers are pictures a second on this device. 30 or more looks smooth.'); } else A.toast('Keep the picture on the screen while it measures.');
+  }
+
   /* ---------- the steps of the night ---------- */
   function steps() {
     const list = songs(), t = team(), side = (id, name) => ({ id, name, icon: id, rgb: id === 'setup' ? [53, 220, 211] : [120, 170, 190], ok: POSTS.map(p => !!t[p.id][id + 'Ok']) });
@@ -101,7 +123,7 @@
 
   /* ---------- the page ---------- */
   const opt = (list, v) => list.map(([k, n]) => `<option value="${A.esc(k)}"${k === v ? ' selected' : ''}>${A.esc(n)}</option>`).join('');
-  const orbit = icon => `<span class="o"><svg class="a" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke-dasharray="58 14 8 14 100 14 8 73"/></svg><svg class="b" viewBox="0 0 100 100"><circle cx="50" cy="50" r="37" stroke-dasharray="90 26 60 57"/></svg><svg class="ic"><use href="#i-${icon}"/></svg></span>`;
+  const orbit = icon => `<span class="o"><svg class="a" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke-dasharray="58 14 8 14 100 14 8 73"/></svg><svg class="b" viewBox="0 0 100 100"><circle cx="50" cy="50" r="37" stroke-dasharray="90 26 60 57"/></svg>${A.i3(icon)}<svg class="ic"><use href="#i-${icon}"/></svg></span>`;
   function card(p, i, st, files) {
     const { ico, esc } = A, s = st.song, b = s ? `songs/${s.id}:` : '', note = s ? `${b}${p.id}.note` : `${path()}:${p.id}.${st.id}`, ok = s ? `${b}${p.id}.ok` : `${path()}:${p.id}.${st.id}Ok`, list = s ? songs() : [], at = s ? st.n - 1 : 0; let set = '';
     if (s && p.id === 'song') set = `<div class="mini sset"><input class="ttl" data-b="${b}title" maxlength="80" aria-label="Song name"><input data-b="${b}by" maxlength="60" placeholder="Singer" aria-label="Singer"><input class="ln" data-b="${b}len" maxlength="5" aria-label="Length"><select data-mood="${s.id}" aria-label="Mood">${opt(Calc.MOODS.map(m => [m.id, m.name]), s.mood)}</select><span class="seg tempo" role="group" aria-label="Slow or fast">${Calc.TEMPOS.map(q => `<button type="button" data-tempo="${s.id}:${q.id}" aria-pressed="false">${q.name}</button>`).join('')}</span><span class="mv">${at ? `<button class="btn sq" type="button" data-mv="${s.id}:-1" aria-label="Play earlier" title="Play earlier">${ico('prev')}</button>` : ''}${at < list.length - 1 ? `<button class="btn sq" type="button" data-mv="${s.id}:1" aria-label="Play later" title="Play later">${ico('next')}</button>` : ''}<button class="btn sq" type="button" data-sdel="${s.id}" aria-label="Remove this song" title="Remove this song">${ico('trash')}</button></span></div>`;
@@ -114,7 +136,7 @@
     const { esc, ico, build } = A, all = steps(), t = team(), list = songs(), files = A.files().filter(A.canShow), can = Store.canWrite;
     if (t.now !== was) { if (t.now && list.some(s => s.id === t.now)) sel = t.now; was = t.now; }            /* somebody started a song: go there */
     const st = picked(all), i = all.indexOf(st), z = Lang.now, order = me ? [...POSTS].sort((a, b) => (b.id === me) - (a.id === me)) : POSTS;
-    build('steps', JSON.stringify([all.map(s => [s.id, s.name, s.rgb, s.ok, s.done, s.now]), st.id, z]), () => all.map((s, k) => `<button class="step${s.empty ? ' vac' : ''}${s.need ? ' need' : ''}${s.now ? ' now' : ''}${s.done ? ' done' : ''}" type="button" role="tab" aria-selected="${s === st}" data-step="${s.id}" style="--m:rgb(${s.rgb});--k:${k}"><span class="hx"><i></i>${s.icon ? ico(s.icon) : `<b>${s.empty ? '+' : s.n}</b>`}</span><span class="sn"${s.song ? ' translate="no"' : ''}>${s.empty ? (s.need ? T('Add song {}', s.n) : T('One more')) : esc(s.song ? s.name : T(s.name))}</span><span class="oks" aria-hidden="true">${s.empty ? '' : POSTS.map((p, j) => `<i class="${p.id}${s.ok[j] ? ' on' : ''}"></i>`).join('')}</span></button>`).join(''));
+    build('steps', JSON.stringify([all.map(s => [s.id, s.name, s.rgb, s.ok, s.done, s.now]), st.id, z]), () => all.map((s, k) => `<button class="step${s.empty ? ' vac' : ''}${s.need ? ' need' : ''}${s.now ? ' now' : ''}${s.done ? ' done' : ''}" type="button" role="tab" aria-selected="${s === st}" data-step="${s.id}" style="--m:rgb(${s.rgb});--k:${k}"><span class="hx"><i></i>${s.icon ? A.i3(s.icon) + ico(s.icon) : `<b>${s.empty ? '+' : s.n}</b>`}</span><span class="sn"${s.song ? ' translate="no"' : ''}>${s.empty ? (s.need ? T('Add song {}', s.n) : T('One more')) : esc(s.song ? s.name : T(s.name))}</span><span class="oks" aria-hidden="true">${s.empty ? '' : POSTS.map((p, j) => `<i class="${p.id}${s.ok[j] ? ' on' : ''}"></i>`).join('')}</span></button>`).join(''));
     A.$('#steps').style.setProperty('--n', all.length); Dna.set(all.map(s => ({ rgb: s.rgb, on: s === st })));
     build('iam', me + z, () => [['', 'Everyone'], ...POSTS.map(p => [p.id, p.name])].map(([k, n]) => `<button type="button" class="${k}" data-iam="${k}" aria-pressed="${k === me}">${n}</button>`).join(''));
     const form = A.$('#songForm'), adding = !!st.empty; form.hidden = !adding; A.$('#cards').hidden = adding; A.$('#v-home').className = 'view home' + (me ? ' as-' + me : '') + (A.$('#v-home').classList.contains('on') ? ' on' : '');
@@ -127,6 +149,7 @@
     const s = st.song; A.$('#hubMain').textContent = s ? s.title : st.empty ? T(Calc.mood(mood).name) : T(st.name); A.$('#hubMain').translate = !s;
     A.$('#hubTop').textContent = s ? T('Song {} of {}', st.n, list.length) : st.empty ? T('Song {}, how it could look', st.n) : T(st.id === 'setup' ? 'Before the show' : 'After the show');
     A.$('#hubLine').textContent = s ? list2([s.by, s.len, T(tempoOf(s).song), T(Calc.mood(s.mood).name)]) : st.empty ? T(Calc.mood(mood).light) : T('{} of 4 ready', st.ok.filter(Boolean).length);
+    eye(st, z);
     const cur = list.findIndex(k => k.id === t.now), nx = cur >= 0 ? list[cur + 1] : null, others = all.filter(k => !k.empty || k.id === 'new'), at = others.indexOf(st), back = others[at - 1], fwd = others[at + 1];
     build('hubKeys', JSON.stringify([st.id, back && back.id, fwd && fwd.id, t.now, nx && nx.id, list.length, z]), () => `<button class="btn sq" type="button" data-step="${back ? back.id : ''}"${back ? '' : ' disabled'} aria-label="Step before">${ico('prev')}</button>`
       + (s && s.id === t.now ? (nx ? `<button class="btn main" type="button" data-go="${nx.id}">${T('Next: song {}', cur + 2)}</button>` : '') + '<button class="btn" type="button" data-do="stopSongs">Stop</button>' : s ? `<button class="btn main" type="button" data-go="${s.id}">${ico('play')}Start this song</button>` : st.id === 'setup' && !list.length ? '<button class="btn main" type="button" data-step="new">Add the first song</button>' : '')
@@ -139,14 +162,14 @@
     A.$$('[data-pace]').forEach(el => { const q = s && tempoOf(s), tx = !q ? '' : el.dataset.pace === 'lcd' ? T(q.lcd) : T('Move: {}', T(q.say)); if (el.textContent !== tx) el.textContent = tx; });
     A.$$('[data-brief]').forEach(el => { const k = el.dataset.brief, tx = s ? job(s, k) : T(t[k][st.id] || ''); if (el.textContent !== tx) el.textContent = tx; });
     whole(list, t, st, z); after(list, z);
-    A.$('#goal').dataset.b = path() + ':goal'; A.$('#teamWa').href = 'https://wa.me/?text=' + encodeURIComponent(text().slice(0, 3500)); A.$('#teamAi').disabled = !list.length || !can;
+    A.$('#goal').dataset.b = path() + ':goal'; A.$('#teamWa').href = 'https://wa.me/?text=' + encodeURIComponent(text().slice(0, 3500)); A.$('#teamAi').disabled = !can;
     const d = new Date(day + 'T12:00'); A.$('#dayName').textContent = (day === A.today() ? T('Tonight') + (z === 'zh' ? '，' : ', ') : '') + d.toLocaleDateString(z === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   }
   /* the whole note in one table: steps down, people across */
   function whole(list, t, st, z) {
     const { esc, ico } = A, row = (id, head, cells, cls) => `<tr class="${cls || ''}${id === st.id ? ' sel' : ''}"><th scope="row">${id ? `<button type="button" data-step="${id}">${head}</button>` : head}</th>${cells.map((c, i) => `<td class="${POSTS[i].id}" data-l="${esc(T(POSTS[i].name))}">${esc(c)}</td>`).join('')}</tr>`;
     const rows = [row('', T('All night'), POSTS.map(p => T(t[p.id].note)), 'all'), row('setup', T('Set up'), POSTS.map(p => T(t[p.id].setup)))].concat(list.map((s, i) => row(s.id, `<i style="--m:rgb(${rgbOf(s)})">${i + 1}</i><span translate="no">${esc(s.title)}</span>`, POSTS.map(p => job(s, p.id)), s.done ? 'done' : s.id === t.now ? 'now' : '')), row('pack', T('Pack up'), POSTS.map(p => T(t[p.id].pack))));
-    const html = `<table class="run"><thead><tr><th>${T('Step')}</th>${POSTS.map(p => `<th class="${p.id}">${ico(p.icon)}<span>${T(p.name)}${t[p.id].who ? `<small translate="no">${esc(t[p.id].who)}</small>` : ''}</span></th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`; A.build('run', html, () => html);
+    const html = `<table class="run"><thead><tr><th>${T('Step')}</th>${POSTS.map(p => `<th class="${p.id}">${A.i3(p.icon)}${ico(p.icon)}<span>${T(p.name)}${t[p.id].who ? `<small translate="no">${esc(t[p.id].who)}</small>` : ''}</span></th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`; A.build('run', html, () => html);
   }
   /* on the report page: what really happened, filled in later */
   function after(list, z) {
@@ -176,12 +199,14 @@
     A = app; me = A.mem.get('post') || ''; if (!POSTS.some(p => p.id === me)) me = ''; open(A.today());
     A.$('#songForm').addEventListener('submit', e => { e.preventDefault(); if (!Store.canWrite) return A.refuse(); const id = add({ title: A.$('#sTitle').value.trim(), by: A.$('#sBy').value.trim(), len: A.$('#sLen').value, mood, tempo }); if (!id) return; A.$('#sTitle').value = ''; A.$('#sBy').value = ''; sel = songs().length < MIN ? 'new' : id; A.soon(); if (sel === 'new') A.$('#sTitle').focus({ preventScroll: true }); A.toast(songs().length < MIN ? T('Song added. {} more to go.', MIN - songs().length) : T('Song added.')); });
     A.$('#teamCopy').addEventListener('click', () => A.copy(text()));
-    A.$('#teamAi').addEventListener('click', () => A.askAi(T('Write tonight\'s jobs for my songs. For each song, give one short job for the song person, LCD, lights and sound, and choose the light colour, movement and brightness that fit the song.')));
+    A.$('#teamAi').addEventListener('click', () => { if (!songs().length) { pick('new'); A.toast('Add the songs first.'); A.$('#steps').scrollIntoView({ block: 'start' }); return; } A.askAi(T('Write tonight\'s jobs for my songs. For each song, give one short job for the song person, LCD, lights and sound, and choose the light colour, movement and brightness that fit the song.')); });
     A.$('#teamAi2').addEventListener('click', () => A.askAi(T('Help me choose 4 to 6 songs for tonight. Ask me what kind of event it is, then give a list with singer, length and mood.')));
-    let x0 = null, y0 = 0; const hub = A.$('.hub'); hub.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true }); hub.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) nudge(dx < 0 ? 1 : -1); }, { passive: true });
+    let x0 = null, y0 = 0; const hub = A.$('.hub'); hub.addEventListener('touchstart', e => { if (e.target.closest('.eye') && Hall.ok) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true }); hub.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) nudge(dx < 0 ? 1 : -1); }, { passive: true });
   }
   function press(d) {                            /* true when the press was for this page */
-    if (d.iam !== undefined) { me = d.iam; A.mem.set('post', me); A.soon(); }
+    if (d.iam !== undefined) { me = d.iam; A.mem.set('post', me); if (view) { view = ''; } A.soon(); }
+    else if (d.view !== undefined) { view = d.view; A.soon(); }
+    else if (d.level !== undefined) { level3(Number(d.level)); }
     else if (d.step !== undefined) { if (d.step) { pick(d.step); const run = A.$('#run'); if (run.contains(document.activeElement) || run.matches(':hover')) A.$('#steps').scrollIntoView({ behavior: FX.motion ? 'smooth' : 'auto', block: 'start' }); if (/^new/.test(d.step)) setTimeout(() => A.$('#sTitle').focus({ preventScroll: true }), 60); } }
     else if (d.newmood) { mood = d.newmood; A.soon(); } else if (d.newtempo) { tempo = d.newtempo; mood = Calc.tempo(tempo).moods[0]; A.soon(); }
     else if (d.tempo) { const [id, k] = d.tempo.split(':'); setTempo(id, k); }
@@ -192,5 +217,7 @@
     else if (d.sdel) { const s = Store.get('songs/' + d.sdel), l = songs(), i = l.findIndex(k => k.id === d.sdel); if (team().now === d.sdel) A.set(path(), { now: '', nowAt: 0 }); Store.drop('songs/' + d.sdel); sel = l[i + 1] ? l[i + 1].id : l[i - 1] ? l[i - 1].id : 'new'; if (s) A.log(`Song removed: ${s.title}`); }
     else return false; return true;
   }
-  root.Team = { MIN, MAX, POSTS, addSong: add, dayNow: () => day, init, open, draw, press, remood, stop, go, playing, readiness, text, rows, facts, act, look, songs, steps, nudge, mmss, get me() { return me; }, get step() { return sel; }, song: id => songs().find(s => s.id === id) };
+  function level3(n) { if (!root.Hall || !Hall.ok) return; Hall.setLevel(n); speeds = []; Hall.touch(); A.soon(); }
+  function split() { Hall.split = Hall.split ? 0 : 0.5; if (Hall.split && Hall.level < 9) Hall.setLevel(9); Hall.touch(); A.soon(); }
+  root.Team = { MIN, MAX, POSTS, level3, split, speed, get view() { return view || me || 'desk'; }, addSong: add, dayNow: () => day, init, open, draw, press, remood, stop, go, playing, readiness, text, rows, facts, act, look, songs, steps, nudge, mmss, get me() { return me; }, get step() { return sel; }, song: id => songs().find(s => s.id === id) };
 })(window);
