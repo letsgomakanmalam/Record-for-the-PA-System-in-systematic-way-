@@ -1,0 +1,3 @@
+# Your files, records and PIN codes stay on the PC, never on GitHub
+data/
+__pycache__/
